@@ -115,6 +115,41 @@ ul.rules{padding-left:20px;margin:6px 0}ul.rules li{margin:6px 0}
 .mrow{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:8px 0;border-bottom:1px solid var(--bd);align-items:center}
 .mrow:last-child{border-bottom:0}
 .sep{height:1px;background:var(--bd);margin:12px 0}
+/* Fichier de situation : liste et pied de page */
+.bloc{margin-top:16px}
+.ecr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;padding:9px 0;border-bottom:1px solid var(--bd);align-items:end}
+.ecr>div:first-child{overflow-wrap:anywhere}
+.ecr .l{font-weight:600}.ecr.barre .l,.ecr.barre .num{text-decoration:line-through;opacity:.55}
+.pied{margin-top:24px;padding:10px 0 0;border-top:1px solid var(--bd);text-align:center;font-size:12px;color:var(--mu);letter-spacing:.04em}
+/* Vérification */
+body.vf nav#nav{display:none}
+body.vf #app{max-width:760px;margin:0 auto;padding:12px 16px 40px}
+body.vf .card{margin-bottom:12px}
+.vf-v{border-radius:var(--r);padding:14px;margin-bottom:12px}
+.vf-v b{display:block;font-size:19px;margin-bottom:2px}
+.vf-v ul{margin:6px 0 0;padding-left:20px}
+.vf-v.ok{background:var(--okbg);color:var(--ok)}.vf-v.wa{background:var(--wabg);color:var(--wa)}.vf-v.er{background:var(--erbg);color:var(--er)}
+.vf-t{margin:10px 0 0;font-weight:700}
+.vf-w{white-space:normal;overflow-wrap:anywhere;text-align:right}
+small.vf-w{text-align:left}
+.vf-n{grid-column:1/-1;color:var(--wa);font-size:14px;font-weight:600}
+.vf-p{grid-column:1/-1;display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;cursor:pointer}
+.vf-p input{width:24px;height:24px;flex:0 0 auto;margin:0}
+.vf-s{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 10px;align-items:start}
+/* Investissements */
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:0 10px;align-items:end}
+@media (max-width:420px){.duo{grid-template-columns:1fr}}
+.f textarea{width:100%;font:inherit}
+#f>.duo,#f>.hintbox,#f>p{grid-column:1/-1}
+.grid .mrow .num{white-space:normal;text-align:right;overflow-wrap:anywhere}
+/* Réglages */
+.rg{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.acces{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:12px}
+.acces .btn{padding:0 2px;font-size:13px;min-height:44px}
+@media (min-width:600px){.acces{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.plus-f{margin-bottom:12px}
+.plus-f summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600;color:var(--pr)}
+#f>.plus-f{grid-column:1/-1}
 </style>
 </head>
 <body>
@@ -123,11 +158,12 @@ ul.rules{padding-left:20px;margin:6px 0}ul.rules li{margin:6px 0}
 <div id="sheet"></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <input type="file" id="imp" accept="application/json,.json" hidden>
+<input type="file" id="vfFile" accept=".html,.htm,text/html" hidden>
 <script>
 'use strict';
 /* ======================= Utilitaires ======================= */
 const KEY='ajlec_treso_v1';
-const VERSION='1.0.4';
+const VERSION='1.2.1';
 const BLOQUE_LECTURE=['menu','form','corriger','annuler','payeng','ecart','exportJSON','startDemo','demoFromSave','quitDemo','sendTest','todoDone','wa','situation','copyBackup','copyLecture'];
 const STASH='ajlec_treso_v1_reel';
 function hasStash(){try{return !!localStorage.getItem(STASH)}catch(e){return false}}
@@ -186,8 +222,13 @@ function cashFx(e){switch(e.t){
  case'credit_octroi':return[[e.poche,-(e.capital-(e.retenueRachat||0))]];
  case'depense':return[[e.poche,-e.montant]];
  case'transfert':return[[e.de,-e.montant],[e.vers,e.montant]];
+ case'invest':return e.poche?[[e.poche,-e.capital]]:[];
+ case'invest_paiement':return e.poche?[[e.poche,e.montant]]:[];
+ case'bien_paiement':return e.poche?[[e.poche,-e.montant]]:[];
+ case'bien_encaissement':return[[e.poche,e.montant]];
+ case'bien_abandon':return e.rembourse?[[e.poche,e.rembourse]]:[];
  default:return[]}}
-function soldes(asOf){const b={om:S.ouverture.om,courant:S.ouverture.courant,epargne:S.ouverture.epargne};
+function soldes(asOf){const b={om:regl('ouverture:om'),courant:regl('ouverture:courant'),epargne:regl('ouverture:epargne')};
  live(asOf).forEach(e=>{if(e.date>=S.ouverture.date)cashFx(e).forEach(([p,m])=>{b[p]+=m})});return b}
 
 const cotCum=(m,upTo)=>live(upTo).filter(e=>e.t==='cotisation'&&e.membre===m).reduce((s,e)=>s+e.montant,0);
@@ -197,16 +238,16 @@ function moisList(asOf){
  for(let i=s;i<=e;i++){const y=Math.floor(i/12),m=i%12+1;o.push({key:y+'-'+p2(m),deadline:secondSunday(y,m),j:i-s})}return o}
 function curMonth(asOf){const l=moisList(asOf);return l.find(x=>x.key===asOf.slice(0,7))||l[0]}
 function mm(m,asOf){
- const cot=S.params.cotisation,now=cotCum(m,asOf);
+ const now=cotCum(m,asOf);let cumul=0;
  return moisList(asOf).map(x=>{
-  const req=cot*(x.j+1),dl=cotCum(m,x.deadline<asOf?x.deadline:asOf);
+  cumul+=regl('cotisation',x.deadline);const req=cumul,dl=cotCum(m,x.deadline<asOf?x.deadline:asOf);
   let st;
   if(now>=req)st=(dl>=req||x.deadline>=asOf)?'ok':'retard_paye';
   else if(x.deadline>=asOf)st='attente';
   else st='impaye';
   return Object.assign({},x,{req,nowCum:now,dlCum:dl,st,pen:(x.deadline<asOf&&dl<req),manque:Math.max(0,req-now)})})}
 function penalites(asOf){const o=[];
- S.membres.forEach(b=>{mm(b.id,asOf).forEach(x=>{if(x.pen)o.push({id:'pen:'+b.id+':'+x.key,membre:b.id,date:x.deadline,motif:'Retard de cotisation — '+mLabel(x.key),montant:S.params.penalite,source:'automatique'})})});return o}
+ S.membres.forEach(b=>{mm(b.id,asOf).forEach(x=>{if(x.pen)o.push({id:'pen:'+b.id+':'+x.key,membre:b.id,date:x.deadline,motif:'Retard de cotisation — '+mLabel(x.key),montant:regl('penalite',x.deadline),source:'automatique'})})});return o}
 function sanctions(asOf){
  const ev=live(asOf),canc=new Map();
  ev.filter(e=>e.t==='sanction_annulation').forEach(e=>canc.set(e.cible,e));
@@ -250,7 +291,7 @@ function collations(asOf){const ev=live(asOf),out=[];
 function memStat(id,asOf){
  const months=mm(id,asOf),due=months.filter(x=>x.deadline<asOf),jd=due.length?due[due.length-1]:null;
  const pending=jd?jd.manque:0,susp=pending>0;
- const cr=calcCredits(asOf).filter(c=>c.membre===id&&c.ouvert);
+ const cr=calcCredits(asOf).filter(c=>c.membre===id&&c.ouvert).concat(calcInvest(asOf).filter(i=>i.nature==='special'&&i.membre===id&&i.ouvert).map(i=>({special:true,capital:i.capital,intDu:i.benRestant})));
  return{months,pending,susp,cr,elig:!susp&&cr.length===0,sanc:dueSanc(id,asOf),epargne:cotCum(id,asOf),
   coll:collations(asOf).filter(c=>c.debiteur===id&&c.statut==='due').reduce((s,c)=>s+c.montant,0)}}
 function etat(asOf){
@@ -258,9 +299,11 @@ function etat(asOf){
  const cr=calcCredits(asOf),ouverts=cr.filter(c=>c.ouvert);
  const creances=ouverts.reduce((s,c)=>s+c.capital+c.intDu,0);
  const eng=engagements(asOf).filter(e=>e.statut==='prévu'),engTot=eng.reduce((s,e)=>s+e.montant,0);
- const aTerme=net+creances;
- return{asOf,sd,net,cr,ouverts,creances,aTerme,liq:aTerme?net/aTerme:0,eng,engTot,netApres:net-engTot,reserve:aTerme?(net-engTot)/aTerme:0,
-  initial:S.ouverture.om+S.ouverture.courant+S.ouverture.epargne}}
+ const fin=calcInvest(asOf).filter(i=>i.ouvert),inv=fin.filter(i=>i.nature!=='special'),spec=fin.filter(i=>i.nature==='special'),invest=inv.reduce((s,i)=>s+i.reste,0),invBen=inv.reduce((s,i)=>s+i.benRestant,0),creancesSpec=spec.reduce((s,i)=>s+i.reste,0);
+ const tousBiens=calcBiens(asOf),aEstimer=tousBiens.filter(b=>b.aEstimer).length,biens=tousBiens.filter(b=>b.valeur>0),valBiens=biens.reduce((s,b)=>s+b.valeur,0),minReserve=regl('reserve',asOf);
+ const aTerme=net+creances+creancesSpec+invest,patrimoine=aTerme+valBiens;
+ return{asOf,sd,net,cr,ouverts,creances:creances+creancesSpec,spec,inv,invest,invBen,biens,valBiens,aEstimer,patrimoine,minReserve,aTerme,liq:patrimoine?net/patrimoine:0,eng,engTot,netApres:net-engTot,reserve:patrimoine?(net-engTot)/patrimoine:0,
+  initial:regl('ouverture:om')+regl('ouverture:courant')+regl('ouverture:epargne')}}
 
 /* ======================= Descriptions du journal ======================= */
 function desc(e){const m=memNom(e.membre);switch(e.t){
@@ -281,6 +324,12 @@ function desc(e){const m=memNom(e.membre);switch(e.t){
  case'collation_payee':return{ic:'🍽️',ti:'Collation payée en espèces',de:memNom((e.cible||'').split(':')[1]),mt:0};
  case'releve':return{ic:'🏛️',ti:'Relevé — '+pNom(e.poche),de:'solde réel '+fmt(e.soldeReel),mt:0};
  case'annulation':{const c=S.journal.find(x=>x.id===e.cible);return{ic:'↩',ti:'Annulation'+(c?' : '+desc(c).ti:''),de:e.motif||'',mt:0}}
+ case'reglage':return{ic:'⚙️',ti:'Décision — '+reglNom(e.cle),de:reglTxt(e.cle,e.ancien)+' → '+reglTxt(e.cle,e.valeur)+' · à partir du '+fd(e.date)+(e.motif?' · '+e.motif:'')+' · décision : '+e.refAG,mt:0};
+ case'bien':case'bien_paiement':case'bien_attente':case'bien_reprise':case'bien_acquis':case'bien_valeur':case'bien_revente':case'bien_encaissement':case'bien_abandon':return descBien(e);
+ case'invest':if(e.nature==='special')return{ic:'💳',ti:'Crédit spécial — '+nomPorteur(e),de:'capital '+fmt(e.capital)+' · intérêts '+fmt(e.benefice)+' ('+pctF(e.taux,2)+') · '+e.echeancier.length+' échéances'+(e.conditions?' · '+e.conditions:'')+' · décision : '+e.refAG,mt:e.poche?-e.capital:0,p:e.poche||undefined};else return{ic:'🏗️',ti:'Investissement — '+nomPorteur(e),de:e.projet+' · capital '+fmt(e.capital)+' · bénéfice '+fmt(e.benefice)+' ('+pctF(e.taux,2)+') · '+e.echeancier.length+' échéances'+(e.conv?' · remplace un crédit':'')+(e.conditions?' · '+e.conditions:'')+' · décision : '+e.refAG,mt:e.poche?-e.capital:0,p:e.poche||undefined};
+ case'invest_paiement':{const x=partPaiement(e),sp=estSpecial(e.invId);return{ic:'💵',ti:(sp?'Remboursement de crédit spécial — ':'Paiement d’investissement — ')+nomPorteur(e),de:x?(sp?'':x.projet+' · ')+'capital '+fmt(x.cap)+(sp?' · intérêts ':' · bénéfice ')+fmt(x.ben):'',mt:e.montant,p:e.poche||undefined}}
+ case'invest_avenant':return{ic:'📝',ti:(estSpecial(e.invId)?'Avenant au crédit spécial — ':'Avenant — ')+nomPorteur(e),de:(estSpecial(e.invId)?'intérêts ':'bénéfice ')+fmt(e.benefice)+' · '+e.echeancier.length+' échéances · '+e.motif+' · décision : '+e.refAG,mt:0};
+ case'invest_abandon':return{ic:'🕊️',ti:(estSpecial(e.invId)?'Abandon sur crédit spécial — ':'Abandon d’investissement — ')+nomPorteur(e),de:fmt(e.montant)+' · '+e.motif+' · décision : '+e.refAG,mt:0};
  default:return{ic:'•',ti:e.t,de:'',mt:0}}}
 
 /* ======================= Message WhatsApp ======================= */
@@ -294,20 +343,30 @@ function waText(asOf){
  let pend=0;
  S.membres.forEach(b=>{const st=memStat(b.id,asOf),x=st.months.find(y=>y.key===cm.key),nx=st.months.find(y=>y.j===x.j+1);
   const ic=x.st==='ok'?(nx&&nx.nowCum>=nx.req?'✅✅':'✅'):x.st==='retard_paye'?'✅ (en retard)':x.st==='impaye'?'❌':'⏳';
-  L.push(ic+' '+b.nom+' '+K(P.cotisation));pend+=st.pending});
+  L.push(ic+' '+b.nom+' '+K(regl('cotisation',cm.deadline)));pend+=st.pending});
  L.push('Total en attente : '+K(pend),'');
  const rem=live(asOf).filter(e=>e.date>=S.ouverture.date&&(e.t==='remboursement'||e.t==='remboursement_report'));
  L.push('*Remboursements de crédit :*');
- if(!rem.length)L.push('Aucun');
+ const remS=live(asOf).filter(e=>e.date>=S.ouverture.date&&e.t==='invest_paiement'&&estSpecial(e.invId));
+ if(!rem.length&&!remS.length)L.push('Aucun');
+ remS.forEach(e=>L.push(nomPorteur(e)+' : '+F(e.montant)+' (crédit spécial) — '+fd(e.date).slice(0,5)));
  rem.forEach(e=>{const t=e.t==='remboursement'?(e.capital||0)+(e.interets||0)+(e.sanctions||0):e.montant;
   L.push(memNom(e.membre)+' : '+F(t)+(e.t==='remboursement'?' (capital '+F(e.capital)+', intérêts '+F(e.interets)+(e.sanctions?', sanctions '+F(e.sanctions):'')+')':' (non ventilé)')+' — '+fd(e.date).slice(0,5))});
  L.push('','*Crédits en cours :*');
  S.membres.forEach(b=>{const cs=E.ouverts.filter(c=>c.membre===b.id);
-  if(!cs.length){L.push('🟢 '+b.nom+' : 0F');return}
+  const sp=E.spec.filter(i=>i.membre===b.id);
+  if(!cs.length&&!sp.length){L.push('🟢 '+b.nom+' : 0F');return}
+  sp.forEach(i=>{L.push((i.retard?'🟠':'🟢')+' *'+b.nom+'* (crédit spécial) :','Capital restant : '+F(i.capital),'Intérêts restants : '+F(i.benRestant));if(i.prochaine)L.push('Prochaine échéance : '+fd(i.prochaine.date)+' ('+F(i.prochaine.montant-i.prochaine.paye)+')');L.push('Total : *'+F(i.reste)+'*')});
   cs.forEach(c=>{L.push(c.icon+' *'+b.nom+'* :','Capital prêt : '+F(c.capital),'Intérêt cumulé : '+F(c.intDu));
    if(c.capital>0)L.push('Échéance intérêt '+Math.round(c.taux*1000)/10+'% : '+fd(c.prochaine)+' (+'+F(Math.round(c.capital*c.taux))+' si pas de remboursement avant)');
    L.push('Échéance crédit : '+fd(c.echeanceFinale),'Total : *'+F(c.capital+c.intDu)+'*')})});
  L.push('','*Total crédit :* '+F(E.creances),'');
+ if(E.inv.length){L.push('*Investissements en cours :*');
+  E.inv.forEach(i=>{L.push((i.retard?'🟠':'🟢')+' *'+i.porteur+'* — '+i.projet,'Reçu : '+F(i.recu)+' sur '+F(i.total),'Reste : *'+F(i.reste)+'* (capital '+F(i.capital)+', bénéfice '+F(i.benRestant)+')');
+   if(i.retard)L.push('En retard : '+F(i.retard));if(i.prochaine)L.push('Prochaine échéance : '+fd(i.prochaine.date)+' ('+F(i.prochaine.montant-i.prochaine.paye)+')')});
+  L.push('','*Total investissements :* '+F(E.invest),'')}
+ const enc=live(asOf).filter(e=>e.date>=S.ouverture.date&&e.t==='invest_paiement'&&!estSpecial(e.invId));
+ if(enc.length){L.push('*Paiements d’investissement :*');enc.forEach(e=>L.push(nomPorteur(e)+' : '+F(e.montant)+' — '+fd(e.date).slice(0,5)));L.push('')}
  const am=sanctions(asOf).filter(i=>i.statut==='due'||i.statut==='partielle');
  if(am.length){L.push('*Amendes à payer :*');S.membres.forEach(b=>{const t=am.filter(i=>i.membre===b.id).reduce((s,i)=>s+i.montant-i.paye,0);if(t)L.push(b.nom+' : '+F(t))});L.push('')}
  const dep=live(asOf).filter(e=>e.date>=S.ouverture.date&&e.t==='depense');
@@ -320,11 +379,14 @@ function waText(asOf){
  L.push('*⚠️ Dépenses à prévoir*');
  if(!E.eng.length)L.push('Aucune');
  E.eng.forEach(e=>L.push('- '+F(e.montant)+' '+e.libelle));
- L.push('','*Solde à terme :* *'+F(E.aTerme)+'*','*Taux de liquidité : '+Math.round(E.liq*100)+'%*');
+ L.push('','*Solde à terme :* *'+F(E.aTerme)+'*');
+ if(E.biens.length){L.push('','*Biens :*');E.biens.forEach(b=>L.push('• '+b.nom+' ('+SITUATIONS[b.situation][0].toLowerCase()+') : '+F(b.valeur)));L.push('*Patrimoine total :* *'+F(E.patrimoine)+'*')}
+ if(E.aEstimer)L.push('('+E.aEstimer+' bien(s) sans valeur estimée, non compté(s))');
+ L.push('*Taux de liquidité : '+Math.round(E.liq*100)+'%*');
  return L.join('\n')}
 
 /* ======================= Vues ======================= */
-const U={tab:'etat',asOf:defaultAsOf(),membre:null,credit:null,plus:null,jf:{q:'',all:false}};
+const U={tab:'etat',asOf:defaultAsOf(),bien:null,invest:null,membre:null,credit:null,plus:null,jf:{q:'',all:false}};
 const IC={
  etat:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
  membres:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14.5c2.7 0 4.5 1.8 4.5 4.5"/>',
@@ -342,6 +404,8 @@ function renderWelcome(){
  $('#nav').innerHTML='';
  $('#app').innerHTML='<div class="card" style="margin-top:20px"><h1>Trésorerie AJLEC</h1><p>Bienvenue. Cet appareil ne contient encore aucune donnée.</p><div class="btns"><button class="btn pri" data-act="pasteOpen">Coller le texte des données</button></div><p class="mu">Les données vous sont envoyées séparément et en privé, dans un long message de texte : copiez-le, puis collez-le ici. Elles restent sur cet appareil : pensez à les sauvegarder régulièrement.</p><p class="mu">Version '+VERSION+'</p></div>'}
 function render(){
+ if(location.hash==='#verif'){renderVerif();return}
+ document.body.classList.remove('vf');
  if(!S){document.body.classList.remove('lecture');renderWelcome();return}
  document.body.classList.toggle('lecture',!!S.lecture);
  const v={etat:vEtat,membres:vMembres,credits:vCredits,journal:vJournal,plus:vPlus}[U.tab];
@@ -370,23 +434,30 @@ function vEtat(){
   if(c.prochaine){const d=Math.round((new Date(c.prochaine)-new Date(U.asOf))/864e5);if(d<=10)al+='<div class="alert">⏰ '+esc(memNom(c.membre))+' : prochaine date butoir d’intérêt le <b>'+fd(c.prochaine)+'</b> (+'+fmt(c.capital*c.taux)+' sans remboursement avant).</div>'}});
  const nk=moisList(U.asOf).find(x=>x.deadline>=U.asOf);
  if(nk)al+='<div class="alert ok">📅 Prochaine date limite de cotisation : <b>'+fdl(nk.deadline)+'</b> ('+mLabel(nk.key)+').</div>';
+ E.inv.forEach(i=>{if(i.retard)al+='<div class="alert">🟠 '+esc(i.porteur)+' ('+esc(i.projet)+') : '+fmt(i.retard)+' en retard sur l’échéancier.</div>';
+  if(i.prochaine){const d=Math.round((new Date(i.prochaine.date)-new Date(U.asOf))/864e5);if(d<=10)al+='<div class="alert">⏰ '+esc(i.porteur)+' : échéance d’investissement le <b>'+fd(i.prochaine.date)+'</b> ('+fmt(i.prochaine.montant-i.prochaine.paye)+').</div>'}});
  (S.todo||[]).filter(t=>!t.done).forEach(t=>{al+='<div class="alert todo"><b>À compléter</b> — '+esc(t.txt)+'<br><button class="btn sm" style="margin-top:6px" data-act="todoDone" data-id="'+t.id+'">C’est fait</button></div>'});
  if(!S.lecture&&(!S.lastBackup||Date.now()-S.lastBackup>7*864e5))al+='<div class="alert">💾 Pensez à sauvegarder vos données (Plus → Sauvegarde).</div>';
+ E.spec.forEach(i=>{const dern=i.lignes[i.lignes.length-1].date;if(dern<U.asOf)al+='<div class="alert er">🔴 '+esc(i.porteur)+' : échéance du crédit spécial dépassée ('+fd(dern)+').</div>';else if(i.retard)al+='<div class="alert">🟠 '+esc(i.porteur)+' : '+fmt(i.retard)+' en retard sur le crédit spécial.</div>'});
  const poches=POCHES.map(p=>'<div class="card pc '+p.id+'"><span>'+p.nom+'</span><span class="num">'+fmt(E.sd[p.id])+'</span></div>').join('');
  const cot=ms.map(x=>{const mo=monthsAdv(x.st.months),y=mo.find(k=>k.key===cm.key);return '<div class="rw"><div><b>'+esc(x.b.nom)+'</b></div><div>'+cotChip(y)+'</div></div>'}).join('');
  const cred=E.ouverts.length?E.ouverts.map(c=>'<div class="rw"><div>'+c.icon+' <b>'+esc(memNom(c.membre))+'</b><div class="mu">capital '+fmt(c.capital)+' · intérêt dû '+fmt(c.intDu)+'</div></div><div class="num">'+fmt(c.capital+c.intDu)+'</div></div>').join(''):'<p class="mu">Aucun crédit en cours.</p>';
  return '<header class="top"><h1>État financier</h1><label class="asof">au <input type="date" id="asof" value="'+U.asOf+'"></label></header>'+
- '<div class="hero"><small>Solde net en caisse (3 poches)</small><div class="num big">'+fmt(E.net)+'</div><small>Taux de liquidité : <b>'+Math.round(E.liq*100)+' %</b> ('+(E.liq*100).toFixed(1).replace('.',',')+' %)</small><div class="bar"><i style="width:'+Math.min(100,E.liq*100).toFixed(1)+'%"></i></div></div>'+
+ '<div class="acces">'+[['membres','Membres'],['credits','Crédits'],['invest','Investissements'],['biens','Biens'],['depenses','Dépenses'],['sanctions','Amendes']].map(x=>'<button class="btn" data-act="aller" data-vers="'+x[0]+'">'+x[1]+'</button>').join('')+'</div>'+
+ '<div class="hero"><small>Solde net en caisse (3 poches)</small><div class="num big">'+fmt(E.net)+'</div><small>Taux de liquidité'+(E.biens.length?' (sur le patrimoine total)':'')+' : <b>'+Math.round(E.liq*100)+' %</b> ('+(E.liq*100).toFixed(1).replace('.',',')+'&nbsp;%)</small><div class="bar"><i style="width:'+Math.min(100,E.liq*100).toFixed(1)+'%"></i></div></div>'+
  '<div class="grid3">'+poches+'</div>'+al+
  '<div class="grid"><div class="card"><h2>Position</h2>'+
   '<div class="rw"><span>Crédits en cours (capital + intérêts dus)</span><span class="num">'+fmt(E.creances)+'</span></div>'+
+  (E.inv.length?'<div class="rw"><span>Investissements (reste à recevoir)<br><small>dont bénéfice pas encore encaissé : '+fmt(E.invBen)+'</small></span><span class="num">'+fmt(E.invest)+'</span></div>':'')+
   '<div class="rw"><b>Solde à terme</b><span class="num">'+fmt(E.aTerme)+'</span></div>'+
+  (E.aEstimer?'<div class="rw" data-act="aller" data-vers="biens" style="cursor:pointer"><span>Biens sans valeur estimée</span><span class="chip wa">'+E.aEstimer+' à compléter ›</span></div>':'')+
+  (E.biens.length?'<div class="rw"><span>Biens (valeur retenue)</span><span class="num">'+fmt(E.valBiens)+'</span></div><div class="rw"><b>Patrimoine total</b><span class="num">'+fmt(E.patrimoine)+'</span></div>':'')+
   '<div class="rw"><span>Dépenses à prévoir ('+E.eng.length+')</span><span class="num neg">'+fmt(E.engTot)+'</span></div>'+
   '<div class="rw"><span>Solde net après engagements</span><span class="num">'+fmt(E.netApres)+'</span></div>'+
-  '<div class="rw"><span>Réserve de caisse après engagements <small>(minimum '+Math.round(S.params.reserve*100)+' %, art. 26-4)</small></span><span class="chip '+(E.reserve>=S.params.reserve?'ok':'er')+'">'+(E.reserve*100).toFixed(0)+' %'+(E.reserve>=S.params.reserve?' ✓':' ⚠')+'</span></div>'+
+  '<div class="rw"><span>Réserve de caisse après engagements <small>(minimum '+Math.round(E.minReserve*100)+' %, art. 26-4)</small></span><span class="chip '+(E.reserve>=E.minReserve?'ok':'er')+'">'+(E.reserve*100).toFixed(0)+' %'+(E.reserve>=E.minReserve?' ✓':' ⚠')+'</span></div>'+
   '<div class="rw"><span>Amendes à payer</span><span class="num">'+fmt(am)+'</span></div></div>'+
- '<div class="card"><h2>Cotisations de '+mLabel(cm.key)+'</h2><p class="mu">Date limite : '+fdl(cm.deadline)+' · '+fmt(S.params.cotisation)+' par membre</p>'+cot+'<div class="rw"><b>Total en attente</b><span class="num '+(pend?'neg':'')+'">'+fmt(pend)+'</span></div></div>'+
- '<div class="card"><h2>Crédits en cours</h2>'+cred+'</div></div>'+
+ '<div class="card"><h2>Cotisations de '+mLabel(cm.key)+'</h2><p class="mu">Date limite : '+fdl(cm.deadline)+' · '+fmt(regl('cotisation',cm.deadline))+' par membre</p>'+cot+'<div class="rw"><b>Total en attente</b><span class="num '+(pend?'neg':'')+'">'+fmt(pend)+'</span></div></div>'+
+ '<div class="card"><h2>Crédits en cours</h2>'+(E.ouverts.length||!E.spec.length?cred:'')+E.spec.map(i=>'<div class="rw" data-act="invest" data-id="'+esc(i.id)+'" style="cursor:pointer"><div>💳 <b>'+esc(i.porteur)+'</b><div class="mu">crédit spécial · capital '+fmt(i.capital)+' · intérêts '+fmt(i.benRestant)+'</div></div><div class="num">'+fmt(i.reste)+'</div></div>').join('')+'</div>'+(E.inv.length?'<div class="card"><h2>Investissements en cours</h2>'+E.inv.map(i=>'<div class="rw" data-act="invest" data-id="'+esc(i.id)+'" style="cursor:pointer"><div>'+(i.retard?'🟠':'🏗️')+' <b>'+esc(i.porteur)+'</b><div class="mu">'+esc(i.projet)+' · capital '+fmt(i.capital)+' · bénéfice '+fmt(i.benRestant)+'</div></div><div class="num">'+fmt(i.reste)+'</div></div>').join('')+'</div>':'')+(E.biens.length?'<div class="card"><h2>Biens</h2>'+E.biens.map(b=>'<div class="rw" data-act="bien" data-id="'+esc(b.id)+'" style="cursor:pointer"><div>🏡 <b>'+esc(b.nom)+'</b><div class="mu">'+SITUATIONS[b.situation][0]+'</div></div><div class="num">'+fmt(b.valeur)+'</div></div>').join('')+'</div>':'')+'</div>'+
  '<div class="btns"><button class="btn pri" data-act="wa">Message WhatsApp</button><button class="btn" data-act="situation">Fichier de situation (lecture seule)</button></div>'+
  '<div id="wabox"></div>'}
 
@@ -398,6 +469,7 @@ function memCard(b,asOf,inter){
  '<div class="mrow"><span>Cotisation '+mLabel(cm.key)+'</span><span>'+cotChip(y)+'</span></div>'+
  '<div class="mrow"><span>Cotisations versées <small>(depuis '+mLabel(S.params.debutSuivi)+')</small></span><span class="num">'+fmt(st.epargne)+'</span></div>'+
  '<div class="mrow"><span>Crédit dû (capital + intérêts)</span><span class="num">'+fmt(dette)+'</span></div>'+
+ calcInvest(asOf).filter(i=>i.membre===b.id&&i.ouvert&&i.nature!=='special').map(i=>'<div class="mrow"><span>Investissement porté <small>(reste à recevoir)</small></span><span class="num">'+fmt(i.reste)+'</span></div>').join('')+
  '<div class="mrow"><span>Amendes à payer</span><span class="num '+(st.sanc?'neg':'')+'">'+fmt(st.sanc)+'</span></div>'+
  (st.coll?'<div class="mrow"><span>Collation due</span><span class="num neg">'+fmt(st.coll)+'</span></div>':'')+'</div>'}
 
@@ -409,14 +481,15 @@ function vFiche(id){
  const hist=live().filter(e=>e.membre===id||(e.t==='collation_ag'&&(e.hote===id||e.debiteurs.includes(id)))).sort((a,c)=>cmp(c,a));
  const months=mo.map(x=>'<div class="mrow"><span><b>'+mLabel(x.key)+'</b><br><small>limite '+fdl(x.deadline)+' · cumul requis '+fmt(x.req)+'</small></span><span>'+cotChip(x)+'</span></div>').join('');
  const sancs=sanctions(U.asOf).filter(i=>i.membre===id).map(i=>'<div class="mrow"><span>'+esc(i.motif)+'<br><small>'+fd(i.date)+' · '+i.source+(i.refAG?' · '+esc(i.refAG):'')+'</small></span><span><span class="num">'+fmt(i.montant)+'</span><br><span class="chip '+(i.statut==='payée'?'ok':i.statut==='annulée'?'mu':'er')+'">'+i.statut+'</span></span></div>').join('')||'<p class="mu">Aucune sanction.</p>';
- const crs=calcCredits(U.asOf).filter(c=>c.membre===id).map(c=>'<div class="mrow" data-act="credit" data-id="'+c.id+'" style="cursor:pointer"><span>'+c.icon+' Crédit — capital '+fmt(c.capital)+'<br><small>intérêt dû '+fmt(c.intDu)+' · échéance '+fd(c.echeanceFinale)+'</small></span><span class="num">'+fmt(c.capital+c.intDu)+' ›</span></div>').join('')||'<p class="mu">Aucun crédit.</p>';
+ const crs=calcCredits(U.asOf).filter(c=>c.membre===id).map(c=>'<div class="mrow" data-act="credit" data-id="'+c.id+'" style="cursor:pointer"><span>'+c.icon+' Crédit — capital '+fmt(c.capital)+'<br><small>intérêt dû '+fmt(c.intDu)+' · échéance '+fd(c.echeanceFinale)+'</small></span><span class="num">'+fmt(c.capital+c.intDu)+' ›</span></div>').join('')||(calcInvest(U.asOf).some(i=>i.nature==='special'&&i.membre===id)?'':'<p class="mu">Aucun crédit.</p>');
  const rest=Math.round(st.epargne*0.2);
  return '<button class="back" data-act="back">‹ Membres</button><header class="top"><h1>'+esc(b.nom)+'</h1><label class="asof">au <input type="date" id="asof" value="'+U.asOf+'"></label></header>'+memCard(b,U.asOf,false)+
  '<div class="grid" style="margin-top:12px"><div class="card"><h2>Cotisations mois par mois</h2>'+months+'</div>'+
- '<div class="card"><h2>Crédits</h2>'+crs+'<h3>Sanctions</h3>'+sancs+'<h3>En cas de démission</h3><p class="mu">Le membre renonce à 80 % de ses cotisations (art. 9) : restituable ≈ <b>'+fmt(rest)+'</b> (20 % de '+fmt(st.epargne)+'). Indicatif : historique d’avant '+mLabel(S.params.debutSuivi)+' non saisi.</p></div></div>'+
+ '<div class="card"><h2>Crédits</h2>'+crs+calcInvest(U.asOf).filter(i=>i.nature==='special'&&i.membre===id).map(i=>'<div class="mrow" data-act="invest" data-id="'+esc(i.id)+'" style="cursor:pointer"><span>💳 Crédit spécial<br><small>remboursé '+fmt(i.recu)+' sur '+fmt(i.total)+'</small></span><span class="num">'+fmt(i.reste)+' ›</span></div>').join('')+(calcInvest(U.asOf).some(i=>i.membre===id&&i.nature!=='special')?'<h3>Investissements portés</h3>'+calcInvest(U.asOf).filter(i=>i.membre===id&&i.nature!=='special').map(i=>'<div class="mrow" data-act="invest" data-id="'+esc(i.id)+'" style="cursor:pointer"><span>'+esc(i.projet)+'<br><small>reçu '+fmt(i.recu)+' sur '+fmt(i.total)+'</small></span><span class="num">'+fmt(i.reste)+' ›</span></div>').join(''):'')+'<h3>Sanctions</h3>'+sancs+'<h3>En cas de démission</h3><p class="mu">Le membre renonce à 80 % de ses cotisations (art. 9) : restituable ≈ <b>'+fmt(rest)+'</b> (20 % de '+fmt(st.epargne)+'). Indicatif : historique d’avant '+mLabel(S.params.debutSuivi)+' non saisi.</p></div></div>'+
  '<h3>Historique</h3>'+(hist.map(e=>journalRow(e,true)).join('')||'<p class="mu">Aucun mouvement.</p>')}
 
 function vCredits(){
+ if(U.invest)return vInvest(U.invest);
  if(U.credit)return vCredit(U.credit);
  const cr=calcCredits(U.asOf),op=cr.filter(c=>c.ouvert),cl=cr.filter(c=>!c.ouvert);
  const card=c=>'<div class="card" data-act="credit" data-id="'+c.id+'" style="cursor:pointer"><div class="rw" style="border:0;padding-top:0"><h2>'+c.icon+' '+esc(memNom(c.membre))+'</h2><span class="num">'+fmt(c.capital+c.intDu)+'</span></div>'+
@@ -424,9 +497,10 @@ function vCredits(){
   '<div class="mrow"><span>Prochaine date butoir</span><span>'+(c.prochaine?fd(c.prochaine)+' <small>(+'+fmt(c.capital*c.taux)+')</small>':'<span class="chip mu">intérêt gelé</span>')+'</span></div>'+
   '<div class="mrow"><span>Échéance du crédit</span><span>'+fd(c.echeanceFinale)+'</span></div></div>';
  return '<header class="top"><h1>Crédits</h1><label class="asof">au <input type="date" id="asof" value="'+U.asOf+'"></label></header>'+
+ '<div class="btns"><button class="btn" data-act="saut" data-cible="special">↓ Spéciaux ('+calcInvest(U.asOf).filter(i=>i.nature==='special'&&i.ouvert).length+')</button><button class="btn" data-act="saut" data-cible="invest">↓ Investissements ('+calcInvest(U.asOf).filter(i=>i.nature!=='special'&&i.ouvert).length+')</button></div>'+
  '<div class="btns"><button class="btn pri" data-act="form" data-type="credit">Nouveau crédit</button><button class="btn" data-act="form" data-type="remboursement">Remboursement</button><button class="btn" data-act="form" data-type="rachat">Rachat</button></div>'+
  '<div class="grid">'+(op.map(card).join('')||'<p class="mu">Aucun crédit en cours.</p>')+'</div>'+
- (cl.length?'<h3>Crédits soldés</h3><div class="grid">'+cl.map(card).join('')+'</div>':'')}
+ (cl.length?'<h3>Crédits soldés</h3><div class="grid">'+cl.map(card).join('')+'</div>':'')+sectionSpecial()+sectionInvest()}
 function vCredit(id){
  const c=calcCredits(U.asOf).find(x=>x.id===id);if(!c){U.credit=null;return vCredits()}
  const L=c.lignes.map(l=>'<div class="mrow"><span>'+fd(l.date)+'<br><small>capital restant à cette date : '+fmt(l.capital)+'</small></span><span class="num">'+(l.interet?'+ '+fmt(l.interet):'0 (gelé)')+'</span></div>').join('')||'<p class="mu">Aucune date butoir depuis la reprise.</p>';
@@ -442,15 +516,15 @@ function vCredit(id){
  '<div class="mrow"><span><b>Total dû</b></span><span class="num">'+fmt(c.capital+c.intDu)+'</span></div>'+
  '<div class="mrow"><span>Prochaine date butoir</span><span>'+(c.prochaine?fd(c.prochaine):'intérêt gelé (capital soldé)')+'</span></div>'+
  '<div class="mrow"><span>Échéance du crédit</span><span>'+fd(c.echeanceFinale)+(c.refAG?' · '+esc(c.refAG):'')+'</span></div></div>'+
- '<div class="btns"><button class="btn pri" data-act="form" data-type="remboursement" data-credit="'+c.id+'">Remboursement</button><button class="btn" data-act="form" data-type="rachat" data-credit="'+c.id+'">Rachat</button></div>'+
+ '<div class="btns"><button class="btn pri" data-act="form" data-type="remboursement" data-credit="'+c.id+'">Remboursement</button><button class="btn" data-act="form" data-type="rachat" data-credit="'+c.id+'">Rachat</button>'+(!c.src.grp&&!c.src.retenueRachat&&!c.src.retenueCollation?'<button class="btn" data-act="form" data-type="conversion" data-credit="'+c.id+'">Transformer en investissement</button>':'')+'</div>'+
  '<div class="grid"><div class="card"><h2>Intérêts ajoutés aux dates butoir</h2>'+L+'</div><div class="card"><h2>Remboursements</h2>'+R+'</div></div>'}
 
 function journalRow(e,actions){
  const canc=cancelledSet(),d=desc(e),isC=canc.has(e.id),isA=e.t==='annulation';
  const sg=d.mt>0?'pos':d.mt<0?'neg':'';
- const noCorr=['credit_report','rachat_cloture','annulation'].includes(e.t)||(e.t==='credit_octroi'&&e.grp);
+ const noCorr=['credit_report','rachat_cloture','annulation','invest','invest_avenant','invest_abandon','reglage','bien','bien_attente','bien_reprise','bien_acquis','bien_valeur','bien_revente','bien_abandon'].includes(e.t)||(e.t==='credit_octroi'&&e.grp)||!!e.conv;
  return '<div class="card jr'+(isC?' cx':'')+'"><div class="jh"><span class="ic">'+d.ic+'</span><div class="jb"><b>'+esc(d.ti)+'</b>'+(d.de?'<div class="mu">'+esc(d.de)+'</div>':'')+'<div class="mu">'+fd(e.date)+(d.p?' · '+pNom(d.p):'')+(e.note?' · '+esc(e.note):'')+(isC?' · <b>annulée</b>':'')+'</div></div>'+(d.mt?'<div class="num '+sg+'">'+(d.mt>0?'+':'')+fmt(d.mt)+'</div>':'')+'</div>'+
- (actions&&!isC&&!isA?'<div class="btns" style="margin-bottom:0">'+(noCorr?'':'<button class="btn sm" data-act="corriger" data-id="'+e.id+'">Corriger</button>')+'<button class="btn sm danger" data-act="annuler" data-id="'+e.id+'">Annuler</button></div>':'')+'</div>'}
+ (actions&&!isC&&!isA&&!e.conv?'<div class="btns" style="margin-bottom:0">'+(noCorr?'':'<button class="btn sm" data-act="corriger" data-id="'+e.id+'">Corriger</button>')+'<button class="btn sm danger" data-act="annuler" data-id="'+e.id+'">Annuler</button></div>':'')+'</div>'}
 function vJournal(){
  const canc=cancelledSet(),q=U.jf.q.toLowerCase();
  let L=S.journal.slice().sort((a,b)=>cmp(b,a));
@@ -461,7 +535,7 @@ function vJournal(){
 
 const RULES='<ul class="rules"><li><b>Cotisation</b> : 80 000 F par mois et par membre, au plus tard le <b>2ᵉ dimanche</b> du mois (art. 24). Un versement de plusieurs mois est imputé aux mois impayés les plus anciens, puis en avance.</li>'+
 '<li><b>Retard de cotisation</b> : pénalité de <b>40 000 F par mois en retard</b> (= 50 % de la cotisation, art. 21) et suspension du droit de vote et de crédit tant que la cotisation échue est impayée. Un mois payé en avance n’est jamais en retard.</li>'+
-'<li><b>Crédit</b> : taux <b>2 % par mois</b> (décision de l’AG ; le règlement V2 indique 3 %). Plafond et durée fixés par l’AG, durée par défaut 10 mois (art. 25-4). Aucun blocage : seulement des signalements.</li>'+
+'<li><b>Investissement</b> : porté par l’association, il ne bloque pas le porteur. Capital, bénéfice (taux sur toute la durée) et échéancier fixés au départ ; les paiements remboursent d’abord le capital ; aucun intérêt automatique ; un retard est seulement signalé. Référence de la décision obligatoire. Le reste à recevoir compte dans le solde à terme. Avertissement si la réserve passe sous le minimum (art. 26-4).</li><li><b>Crédit classique</b> : taux <b>2 % par mois</b> (décision de l’AG ; le règlement V2 indique 3 %), durée par défaut 10 mois (art. 25-4), <b>plafond 1.500.000 F</b> (art. 25), modifiable par décision de l’AG. Au-delà : crédit spécial.</li><li><b>Crédit spécial</b> : intérêts et échéancier négociés ; décision d’AG aux deux tiers avec l’unanimité des fondateurs ; mêmes conséquences qu’un crédit classique, sans cumul.</li><li><b>Biens</b> : achat en cours, en attente, acquis (avec preuve), revente en cours, revendu ou abandonné. Ils ne comptent pas dans le solde à terme. Patrimoine total = solde à terme + valeur retenue des biens (prix payé jusqu’à une réévaluation décidée) ; la liquidité et la réserve se calculent sur ce total.</li><li><b>Réglages</b> : chaque changement est une décision datée, avec sa référence, visible au journal ; il ne modifie pas le passé, sauf la correction d’un solde d’ouverture.</li>'+
 '<li><b>Intérêt</b> : à chaque date butoir mensuelle, 2 % du <b>capital restant dû à cette date</b> (un remboursement fait jusqu’à cette date compte). Capital soldé : intérêt <b>gelé</b>, solde payable à tout moment (art. 25-5).</li>'+
 '<li><b>Remboursement</b> : le trésorier ventile chaque versement entre capital, intérêts et sanctions.</li>'+
 '<li><b>Rachat</b> (art. 25-7) : nouveau crédit saisi pour son montant complet ; la dette de l’ancien (capital + intérêts) est déduite ; le membre perçoit la différence.</li>'+
@@ -478,7 +552,7 @@ function vPlus(){
  if(p==='sanctions'){
   const L=sanctions(U.asOf).slice().reverse(),cls=s=>s==='payée'?'ok':s==='annulée'?'mu':'er';
   return back+'<header class="top"><h1>Sanctions</h1></header><div class="btns"><button class="btn pri" data-act="form" data-type="sanction">Nouvelle sanction</button><button class="btn" data-act="form" data-type="sanction_reglement">Régler</button><button class="btn" data-act="form" data-type="sanction_annulation">Annuler (décision AG)</button></div>'+
-  '<p class="mu">Barème : '+S.bareme.map(b=>esc(b.motif)+' '+fmt(b.montant)).join(' · ')+' · cotisation impayée '+fmt(S.params.penalite)+' (automatique) · autres cas : saisie libre.</p>'+
+  '<p class="mu">Barème : '+S.bareme.map(b=>esc(b.motif)+' '+fmt(regl('bareme:'+b.id,U.asOf))).join(' · ')+' · cotisation impayée '+fmt(regl('penalite',U.asOf))+' (automatique) · autres cas : saisie libre.</p>'+
   (L.map(i=>'<div class="card jr"><div class="jh"><span class="ic">⚖️</span><div class="jb"><b>'+esc(memNom(i.membre))+'</b><div class="mu">'+esc(i.motif)+'</div><div class="mu">'+fd(i.date)+' · '+i.source+(i.refAG?' · '+esc(i.refAG):'')+(i.annul?' · '+esc(i.annul.motif):'')+'</div></div><div style="text-align:right"><div class="num">'+fmt(i.montant)+'</div><span class="chip '+cls(i.statut)+'">'+i.statut+(i.statut==='partielle'?' ('+fmt(i.paye)+')':'')+'</span></div></div></div>').join('')||'<p class="mu">Aucune sanction.</p>')}
  if(p==='depenses'){
   const eg=engagements(U.asOf),dp=live(U.asOf).filter(e=>e.t==='depense').reverse();
@@ -496,23 +570,14 @@ function vPlus(){
   (L.map(e=>{const calc=soldes(e.date)[e.poche],ec=e.soldeReel-calc;return '<div class="card jr"><div class="jh"><span class="ic">🏛️</span><div class="jb"><b>'+pNom(e.poche)+'</b><div class="mu">relevé du '+fd(e.date)+'</div><div class="mu">réel '+fmt(e.soldeReel)+' · calculé '+fmt(calc)+'</div></div><div style="text-align:right"><div class="num '+(ec<0?'neg':ec>0?'pos':'')+'">'+(ec>0?'+':'')+fmt(ec)+'</div>'+(ec?'<button class="btn sm" data-act="ecart" data-id="'+e.id+'">Enregistrer l’écart</button>':'<span class="chip ok">conforme</span>')+'</div></div></div>'}).join('')||'<p class="mu">Aucun relevé saisi.</p>')}
  if(p==='test')return back+'<header class="top"><h1>Fiche de test</h1></header>'+vTest();
  if(p==='params')return back+'<header class="top"><h1>Paramètres</h1></header>'+vParams();
+ if(p==='biens')return back+'<header class="top"><h1>Biens</h1><label class="asof">au <input type="date" id="asof" value="'+U.asOf+'"></label></header>'+vBiens();
  if(p==='sauvegarde'&&S.lecture){
   return back+'<header class="top"><h1>Mise à jour</h1></header><div class="card"><p>Situation au <b>'+fd(S.lectureAu||S.params.dateEtat)+'</b>.</p><p class="mu">Quand le trésorier poste une nouvelle situation dans le groupe : touchez longuement le message, choisissez Copier, puis « Coller la nouvelle situation ».</p><div class="btns"><button class="btn pri" data-act="pasteOpen">Coller la nouvelle situation</button><button class="btn danger" data-act="wipe">Effacer les données de cet appareil</button></div><p class="mu" style="margin-top:10px">Version '+VERSION+'</p></div>'}
  if(p==='sauvegarde'){
   return back+'<header class="top"><h1>Sauvegarde</h1></header><div class="card"><p>Dernière sauvegarde : <b>'+(S.lastBackup?new Date(S.lastBackup).toLocaleString('fr-FR'):'jamais')+'</b></p><p class="mu">Les données sont stockées sur cet appareil. Exportez-les régulièrement (vers Fichiers, iCloud ou WhatsApp).</p><div class="btns"><button class="btn pri" data-act="exportJSON">Sauvegarder (envoyer ou enregistrer)</button><button class="btn" data-act="copyBackup">Copier la sauvegarde (texte)</button><button class="btn" data-act="copyLecture">Copier le texte de consultation (membres)</button><button class="btn" data-act="pasteOpen">Restaurer en collant le texte</button><button class="btn danger" data-act="wipe">Effacer les données de cet appareil</button></div><p class="mu">« Copier la sauvegarde » : pour vous, un texte à garder ou à envoyer à vous-même, que l’on restaure avec « Restaurer en collant le texte ». « Copier le texte de consultation » : à poster dans le groupe ; les membres le collent dans l’app pour voir la situation en lecture seule.</p><details style="margin-top:12px"><summary>Options avancées</summary><div class="btns"><button class="btn" data-act="importJSON">Restaurer une sauvegarde (fichier)</button><button class="btn" data-act="demoFromSave">Essayer avec des données fictives</button></div><p class="mu">Les données fictives servent à s’entraîner sans risque : vos vraies données sont mises de côté et reviennent avec « Quitter la démonstration ».</p></details><p class="mu" style="margin-top:10px">Version '+VERSION+'</p></div>'}
  if(p==='regles')return back+'<header class="top"><h1>Règles appliquées</h1></header><div class="card">'+RULES+'</div>';
  const it=(k,ic,t,s)=>'<button class="btn" data-act="plus" data-p="'+k+'" style="text-align:left;min-height:64px"><span style="font-size:20px">'+ic+'</span> <b>'+t+'</b><br><small>'+s+'</small></button>';
- return '<header class="top"><h1>Plus</h1></header><div class="menu">'+it('sanctions','⚖️','Sanctions','amendes, règlements, annulations')+it('depenses','🧾','Dépenses','à prévoir, réglées, recettes, transferts')+it('collation','🍽️','Collation','AG physiques, dettes, retenues')+it('rapprochement','🏛️','Rapprochement','relevés bancaires, frais')+(S.lecture?'':it('params','⚙️','Paramètres','cotisation, taux, barème, membres'))+it('sauvegarde','💾',S.lecture?'Mise à jour':'Sauvegarde',S.lecture?'coller une nouvelle situation':'export, copie en texte')+it('regles','📖','Règles appliquées','à valider avec l’AG')+(S.lecture?'':it('test','✅','Fiche de test','pour le trésorier : tester, puis donner son avis'))+'</div>'}
-function vParams(){
- const P=S.params;
- const n=(k,l,v,h)=>'<div class="f"><label>'+l+'</label><input data-p="'+k+'" type="number" inputmode="decimal" step="any" value="'+v+'">'+(h?'<small>'+h+'</small>':'')+'</div>';
- return '<div class="card">'+n('cotisation','Cotisation mensuelle (F)',P.cotisation)+n('penalite','Pénalité par mois de retard (F)',P.penalite,'= 50 % de la cotisation (art. 21)')+n('taux','Taux d’intérêt mensuel (%)',P.taux*100,'Décision de l’AG')+n('duree','Durée par défaut d’un crédit (mois)',P.duree)+n('collation','Collation par membre (F)',P.collation)+n('reserve','Réserve minimale (%)',P.reserve*100)+
- '<div class="f"><label>Premier mois de suivi des cotisations</label><input data-p="debutSuivi" type="month" value="'+P.debutSuivi+'"></div>'+
- '<h3>Ouverture (soldes au '+fd(S.ouverture.date)+')</h3><div class="f"><label>Date d’ouverture</label><input data-o="date" type="date" value="'+S.ouverture.date+'"></div>'+POCHES.map(p=>'<div class="f"><label>'+p.nom+' (F)</label><input data-o="'+p.id+'" type="number" inputmode="numeric" value="'+S.ouverture[p.id]+'"></div>').join('')+
- '<h3>Barème des sanctions</h3>'+S.bareme.map(b=>'<div class="f"><label>'+esc(b.motif)+' (F)</label><input data-b="'+b.id+'" type="number" inputmode="numeric" value="'+b.montant+'"></div>').join('')+
- '<h3>Membres</h3>'+S.membres.map(m=>'<div class="f"><label>Nom</label><input data-m="'+m.id+'" type="text" value="'+esc(m.nom)+'"></div>').join('')+
- '<p class="mu">Les paramètres s’appliquent à tout le calcul, y compris aux mois déjà passés.</p></div>'}
-
+ return '<header class="top"><h1>Plus</h1></header><div class="menu">'+it('biens','🏡','Biens','terrains et autres achats')+it('sanctions','⚖️','Sanctions','amendes, règlements, annulations')+it('depenses','🧾','Dépenses','à prévoir, réglées, recettes, transferts')+it('collation','🍽️','Collation','AG physiques, dettes, retenues')+it('rapprochement','🏛️','Rapprochement','relevés bancaires, frais')+(S.lecture?'':it('params','⚙️','Paramètres','décisions, réglages, membres'))+it('sauvegarde','💾',S.lecture?'Mise à jour':'Sauvegarde',S.lecture?'coller une nouvelle situation':'export, copie en texte')+it('regles','📖','Règles appliquées','à valider avec l’AG')+(S.lecture?'':it('test','✅','Fiche de test','pour le trésorier : tester, puis donner son avis'))+'</div>'}
 /* ======================= Envoi, fiche de test ======================= */
 async function deliver(name,text,type){
  try{const f=new File([text],name,{type});
@@ -583,7 +648,11 @@ const HELP=[
  ['sanction','Enregistrer ou régler une sanction',['Plus → Sanctions.','« Nouvelle sanction » : choisissez dans le barème (retard 5.000 F, absence virtuelle 10.000 F, absence physique 25.000 F) ou saisissez un motif libre.','« Régler » quand le membre paie. La pénalité de cotisation (40.000 F par mois en retard) est automatique.','« Annuler (décision AG) » si l’AG accepte un justificatif.']],
  ['depense','Dépenses et dépenses à prévoir',['Plus → Dépenses.','« Dépense à prévoir » alimente la liste des engagements, qui réduit le « solde net après engagements ».','Quand c’est payé, touchez « Payer » sur la ligne : la dépense est enregistrée dans la poche choisie.','Cochez « Visée » une fois le visa du président ou du commissaire aux comptes obtenu.']],
  ['releve','Frais bancaires : saisir un relevé',['Plus → Rapprochement → Saisir un relevé.','Indiquez la poche, la date et le solde réel lu sur le relevé (ou dans Orange Money).','L’app affiche l’écart avec son propre solde ; « Enregistrer l’écart » le transforme en frais (écart négatif) ou en intérêts (écart positif).']],
- ['partage','Envoyer l’état aux membres',['Écran État → « Message WhatsApp » → « Copier le message », puis collez-le dans le groupe.','« Fichier de situation (lecture seule) » produit une page avec l’état et la fiche de chaque membre, à envoyer par WhatsApp.']],
+ ['invest','Suivre un investissement',['Onglet Crédits → Investissements → « Nouvel investissement » : porteur, projet, capital, bénéfice ou taux, échéancier, décision.','À chaque encaissement : « Paiement reçu ». Le capital est compté en premier.','Pour changer les conditions : ouvrez le dossier → « Avenant ». Pour renoncer à une somme : « Abandon ».','Un crédit qui était en réalité un investissement : ouvrez ce crédit → « Transformer en investissement ».']],
+ ['special','Accorder un crédit spécial',['Onglet Crédits → « Nouveau crédit spécial » : membre, capital au-dessus du plafond, intérêts ou taux, échéancier, décision d’AG.','Pour un remboursement : ouvrez le dossier → « Remboursement ».']],
+ ['biens','Suivre un bien',['Bien acheté avant le début du suivi : Plus → Biens → « Bien déjà possédé ». Seuls le nom et la nature sont nécessaires ; la valeur estimée peut être saisie plus tard. Aucun effet sur les caisses.','Achat fait depuis : « Nouvel achat ». S’il avait été saisi comme dépense, annulez d’abord la dépense. Ouvrez ensuite sa fiche.','Selon sa situation : « Paiement », « Achat finalisé », « Mettre en attente », « Estimation », « Revendre », « Encaissement », « Abandonner ».']],
+ ['reglages','Changer un réglage',['Plus → Paramètres → « Modifier » : nouvelle valeur, date d’effet, motif et référence de la décision.','Le changement apparaît au journal ; il ne modifie pas les mois passés.']],
+ ['partage','Envoyer l’état aux membres',['Écran État → « Message WhatsApp » → « Copier le message », puis collez-le dans le groupe.','« Fichier de situation (lecture seule) » produit une page avec l’état, la fiche de chaque membre et la liste des écritures, à envoyer par WhatsApp.']],
  ['sauvegarde','Sauvegarder et restaurer',['Plus → Sauvegarde → « Sauvegarder » : envoyez le fichier à vous-même (WhatsApp, Fichiers, iCloud).','Faites-le chaque semaine : les données sont uniquement sur ce téléphone.','« Restaurer en collant le texte » remplace toutes les données par celles d’un texte copié depuis un message. Dans « Options avancées » : restaurer un fichier, ou s’entraîner sur des données fictives (vos vraies données sont mises de côté).']]];
 function openHelp(){
  if(S&&S.lecture){openHelpLecture();return}
@@ -651,9 +720,9 @@ function retenue(v){const dues=collations(FAR);return(v.collationIds||[]).map(id
 
 const FORMS={
  cotisation:pre=>({title:'Cotisation',
-  init:()=>({date:pre.date||U.asOf,membre:pre.membre||S.membres[0].id,montant:pre.montant!=null?pre.montant:S.params.cotisation,poche:pre.poche||'om',ref:pre.ref||''}),
+  init:()=>({date:pre.date||U.asOf,membre:pre.membre||S.membres[0].id,montant:pre.montant!=null?pre.montant:regl('cotisation',U.asOf),poche:pre.poche||'om',ref:pre.ref||''}),
   body:v=>FLD.date('date','Date du versement',v.date)+FLD.sel('membre','Membre',optM(),v.membre)+FLD.num('montant','Montant (F)',v.montant)+FLD.sel('poche','Poche',optP(),v.poche)+FLD.txt('ref','Référence / preuve (OM, virement)',v.ref),
-  hint:v=>{const tot=cotCum(v.membre,FAR)+(+v.montant||0),n=Math.floor(tot/S.params.cotisation),r=tot-n*S.params.cotisation;
+  hint:v=>{const tot=cotCum(v.membre,FAR)+(+v.montant||0),{n,r}=moisCouverts(tot);
    return hb(n>0?'Après ce versement, '+esc(memNom(v.membre))+' est couvert jusqu’à <b>'+mLabel(addKey(S.params.debutSuivi,n-1))+'</b> ('+n+' mois depuis '+mLabel(S.params.debutSuivi)+'), reste '+fmt(r)+'.':'Aucun mois complet couvert (cumul '+fmt(tot)+').')+(v.date&&v.date<S.ouverture.date?hb('Date avant l’ouverture ('+fd(S.ouverture.date)+') : l’argent est déjà dans le solde initial, aucun effet sur les poches.','wa'):'')},
   save:v=>{if(!v.date)return{err:'Indiquez la date.'};if(!(v.montant>0))return{err:'Indiquez un montant.'};return{ev:[{t:'cotisation',date:v.date,membre:v.membre,montant:+v.montant,poche:v.poche,ref:v.ref}]}}}),
  remboursement:pre=>({title:'Remboursement de crédit',
@@ -675,9 +744,9 @@ const FORMS={
   body:v=>FLD.date('date','Date',v.date)+FLD.sel('membre','Membre',optM(),v.membre)+FLD.num('montant','Montant encaissé (F)',v.montant)+FLD.sel('poche','Poche',optP(),v.poche)+FLD.txt('libelle','Libellé',v.libelle),
   save:v=>{if(!v.date||!(v.montant>0))return{err:'Date et montant obligatoires.'};return{ev:[{t:'remboursement_report',date:v.date,membre:v.membre,montant:+v.montant,poche:v.poche,libelle:v.libelle}]}}}),
  credit:pre=>({title:'Nouveau crédit',
-  init:()=>({date:pre.date||U.asOf,membre:pre.membre||S.membres[0].id,capital:pre.capital!=null?pre.capital:'',poche:pre.poche||'courant',taux:pre.taux!=null?+(pre.taux*100).toFixed(2):S.params.taux*100,echeance:pre.echeanceFinale||'',refAG:pre.refAG||'',collationIds:pre.collationIds||[],refCol:pre.refCol||''}),
+  init:()=>({date:pre.date||U.asOf,membre:pre.membre||S.membres[0].id,capital:pre.capital!=null?pre.capital:'',poche:pre.poche||'courant',taux:pre.taux!=null?+(pre.taux*100).toFixed(2):regl('taux',U.asOf)*100,echeance:pre.echeanceFinale||'',refAG:pre.refAG||'',collationIds:pre.collationIds||[],refCol:pre.refCol||''}),
   body:v=>FLD.sel('membre','Membre',optM(),v.membre,true)+FLD.date('date','Date d’octroi',v.date)+FLD.num('capital','Capital accordé (F)',v.capital)+FLD.sel('poche','Poche de décaissement',optP(),v.poche)+FLD.num('taux','Taux mensuel (%)',v.taux)+
-   '<div class="f"><label for="echeance">Échéance finale</label><input id="echeance" name="echeance" type="date" value="'+esc(v.echeance||addMonths(v.date,S.params.duree))+'"'+(v.echeance?'':' data-auto="1"')+'><small>Par défaut : octroi + '+S.params.duree+' mois. À modifier si l’AG a validé une autre durée.</small></div>'+FLD.txt('refAG','Décision (AG / Bureau) — référence ou date',v.refAG,'Plafond et durée sont fixés par l’AG ; aucune limite n’est imposée par l’app.'),
+   '<div class="f"><label for="echeance">Échéance finale</label><input id="echeance" name="echeance" type="date" value="'+esc(v.echeance||addMonths(v.date,regl('duree',v.date)))+'"'+(v.echeance?'':' data-auto="1"')+'><small>Par défaut : octroi + '+regl('duree',v.date)+' mois. À modifier si l’AG a validé une autre durée.</small></div>'+FLD.txt('refAG','Décision (AG / Bureau) — référence ou date',v.refAG,'Plafond en vigueur : '+fmt(regl('plafond',v.date))+'. Au-delà : crédit spécial.'),
   dyn:v=>{const st=memStat(v.membre,v.date||U.asOf);let h='';
    if(st.cr.length)h+=hb('⚠ '+esc(memNom(v.membre))+' a déjà un crédit en cours (art. 25-6). Pour le remplacer, utilisez « Rachat ».','wa');
    if(st.susp)h+=hb('⛔ '+esc(memNom(v.membre))+' est suspendu (cotisation échue impayée, art. 21).','wa');
@@ -686,25 +755,25 @@ const FORMS={
    let t='Montant versé au membre : <b>'+fmt(net)+'</b>';
    if(tot){const byH={};R.forEach(c=>{byH[c.hote]=(byH[c.hote]||0)+c.montant});t+='<br>Collation retenue : '+fmt(tot)+' → reversée à '+Object.keys(byH).map(h=>esc(memNom(h))+' ('+fmt(byH[h])+')').join(', ')}
    return hb(t)},
-  save:v=>{if(!v.date||!(v.capital>0))return{err:'Date et capital obligatoires.'};const ech=v.echeance||addMonths(v.date,S.params.duree);if(ech<=v.date)return{err:'L’échéance finale doit être après l’octroi.'};
+  save:v=>{if(!v.date||!(v.capital>0))return{err:'Date et capital obligatoires.'};const pl=regl('plafond',v.date);if(v.capital>pl)return{err:'Au-dessus du plafond de '+fmt(pl)+' : utilisez « Crédit spécial ».'};if(ouvertSpecial(v.membre))return{err:'Ce membre a un crédit spécial en cours : pas de cumul.'};const ech=v.echeance||addMonths(v.date,regl('duree',v.date));if(ech<=v.date)return{err:'L’échéance finale doit être après l’octroi.'};
    const R=retenue(v),tot=R.reduce((s,c)=>s+c.montant,0);if(tot&&!(v.refCol||'').trim())return{err:'Retenue de collation : indiquez la décision d’AG qui l’autorise.'};
    if(tot>v.capital)return{err:'La retenue dépasse le capital.'};
    return{ev:[{t:'credit_octroi',creditId:'C'+Date.now().toString(36),date:v.date,membre:v.membre,capital:+v.capital,taux:(+v.taux||0)/100,poche:v.poche,echeanceFinale:ech,refAG:v.refAG,collationIds:v.collationIds||[],retenueCollation:tot,refCol:v.refCol||'',reversements:R.map(c=>({hote:c.hote,montant:c.montant}))}]}}}),
  rachat:pre=>({title:'Rachat de crédit',
   init:()=>({date:pre.date||U.asOf,creditId:pre.creditId||pre.credit||(openCredits()[0]||{}).id||'',capital:'',poche:'courant',echeance:'',refAG:''}),
   body:v=>FLD.sel('creditId','Crédit à racheter',openCredits().map(c=>[c.id,memNom(c.membre)+' — dû '+fmt(c.capital+c.intDu)]),v.creditId)+FLD.date('date','Date du rachat',v.date)+FLD.num('capital','Nouveau capital (F)',v.capital)+FLD.sel('poche','Poche de décaissement',optP(),v.poche)+
-   '<div class="f"><label for="echeance">Échéance finale du nouveau crédit</label><input id="echeance" name="echeance" type="date" value="'+esc(v.echeance||addMonths(v.date,S.params.duree))+'"'+(v.echeance?'':' data-auto="1"')+'></div>'+FLD.txt('refAG','Décision (AG / Bureau)',v.refAG),
+   '<div class="f"><label for="echeance">Échéance finale du nouveau crédit</label><input id="echeance" name="echeance" type="date" value="'+esc(v.echeance||addMonths(v.date,regl('duree',v.date)))+'"'+(v.echeance?'':' data-auto="1"')+'></div>'+FLD.txt('refAG','Décision (AG / Bureau)',v.refAG),
   hint:v=>{const c=calcCredits(v.date||U.asOf).find(x=>x.id===v.creditId);if(!c)return '';const dette=c.capital+c.intDu,net=(+v.capital||0)-dette;
    return hb('Dette de l’ancien crédit à la date du rachat : capital '+fmt(c.capital)+' + intérêts '+fmt(c.intDu)+' = <b>'+fmt(dette)+'</b>.<br>Montant versé au membre : <b>'+fmt(net)+'</b>. Le nouveau crédit part de '+fmt(+v.capital||0)+', sans intérêt cumulé.',net<0?'wa':'')},
   save:v=>{const c=calcCredits(v.date||U.asOf).find(x=>x.id===v.creditId);if(!c)return{err:'Choisissez un crédit.'};const dette=c.capital+c.intDu;
-   if(!(v.capital>0)||v.capital<dette)return{err:'Le nouveau capital doit couvrir la dette de l’ancien crédit ('+fmt(dette)+').'};
+   if(!(v.capital>0)||v.capital<dette)return{err:'Le nouveau capital doit couvrir la dette de l’ancien crédit ('+fmt(dette)+').'};const pl=regl('plafond',v.date);if(v.capital>pl)return{err:'Le nouveau capital dépasse le plafond de '+fmt(pl)+'.'};
    if(c.src.t==='credit_report'&&v.date<c.start)return{err:'Date antérieure à la reprise du crédit ('+fd(c.start)+').'};
-   const ech=v.echeance||addMonths(v.date,S.params.duree),g='G'+Date.now().toString(36);
-   return{ev:[{t:'rachat_cloture',grp:g,date:v.date,creditId:c.id,membre:c.membre,capital:c.capital,interets:c.intDu},{t:'credit_octroi',grp:g,creditId:'C'+Date.now().toString(36),date:v.date,membre:c.membre,capital:+v.capital,taux:S.params.taux,poche:v.poche,echeanceFinale:ech,refAG:v.refAG,retenueRachat:dette,collationIds:[],retenueCollation:0}]}}}),
+   const ech=v.echeance||addMonths(v.date,regl('duree',v.date)),g='G'+Date.now().toString(36);
+   return{ev:[{t:'rachat_cloture',grp:g,date:v.date,creditId:c.id,membre:c.membre,capital:c.capital,interets:c.intDu},{t:'credit_octroi',grp:g,creditId:'C'+Date.now().toString(36),date:v.date,membre:c.membre,capital:+v.capital,taux:regl('taux',v.date),poche:v.poche,echeanceFinale:ech,refAG:v.refAG,retenueRachat:dette,collationIds:[],retenueCollation:0}]}}}),
  sanction:pre=>({title:'Sanction',
   init:()=>({date:pre.date||U.asOf,membre:pre.membre||S.membres[0].id,motif:pre.motifId||'libre',montant:pre.montant!=null?pre.montant:'',libre:pre.motif&&!pre.motifId?pre.motif:'',refAG:pre.refAG||''}),
-  change:(n,v)=>{if(n==='motif'){const b=S.bareme.find(x=>x.id===v.motif);v.montant=b?b.montant:''}},
-  body:v=>FLD.date('date','Date',v.date)+FLD.sel('membre','Membre',optM(),v.membre)+FLD.sel('motif','Motif',S.bareme.map(b=>[b.id,b.motif+' — '+fmt(b.montant)]).concat([['libre','Autre (saisie libre)']]),v.motif,true),
+  change:(n,v)=>{if(n==='motif'){const b=S.bareme.find(x=>x.id===v.motif);v.montant=b?regl('bareme:'+b.id,v.date):''}},
+  body:v=>FLD.date('date','Date',v.date)+FLD.sel('membre','Membre',optM(),v.membre)+FLD.sel('motif','Motif',S.bareme.map(b=>[b.id,b.motif+' — '+fmt(regl('bareme:'+b.id,v.date))]).concat([['libre','Autre (saisie libre)']]),v.motif,true),
   dyn:v=>(v.motif==='libre'?FLD.txt('libre','Motif (libre)',v.libre):'')+FLD.num('montant','Montant (F)',v.montant)+FLD.txt('refAG','Décision d’AG — référence ou date',v.refAG),
   save:v=>{const b=S.bareme.find(x=>x.id===v.motif);const mo=b?b.motif:(v.libre||'').trim();if(!mo)return{err:'Indiquez le motif.'};if(!(v.montant>0))return{err:'Indiquez le montant.'};
    return{ev:[{t:'sanction',date:v.date,membre:v.membre,motif:mo,montant:+v.montant,source:b?'barème':'libre',refAG:v.refAG}]}}}),
@@ -736,7 +805,7 @@ const FORMS={
   body:v=>FLD.date('date','Date',v.date)+FLD.sel('de','De',optP(),v.de)+FLD.sel('vers','Vers',optP(),v.vers)+FLD.num('montant','Montant (F)',v.montant),
   save:v=>{if(v.de===v.vers)return{err:'Choisissez deux poches différentes.'};if(!(v.montant>0))return{err:'Indiquez le montant.'};return{ev:[{t:'transfert',date:v.date,de:v.de,vers:v.vers,montant:+v.montant}]}}}),
  collation_ag:pre=>({title:'AG physique — collation',
-  init:()=>({date:pre.date||U.asOf,hote:pre.hote||S.membres[0].id,montant:pre.montant!=null?pre.montant:S.params.collation,debiteurs:pre.debiteurs||[]}),
+  init:()=>({date:pre.date||U.asOf,hote:pre.hote||S.membres[0].id,montant:pre.montant!=null?pre.montant:regl('collation',U.asOf),debiteurs:pre.debiteurs||[]}),
   body:v=>FLD.date('date','Date de l’AG',v.date)+FLD.sel('hote','Membre hôte (reçoit les 10 000 F en espèces)',optM(),v.hote,true)+FLD.num('montant','Montant par membre (F)',v.montant),
   dyn:v=>'<div class="f"><label>Membres qui n’ont PAS payé ce jour-là</label>'+S.membres.filter(b=>b.id!==v.hote).map(b=>'<label class="ck"><input type="checkbox" data-multi="1" name="debiteurs" value="'+b.id+'"'+((v.debiteurs||[]).includes(b.id)?' checked':'')+'> '+esc(b.nom)+'</label>').join('')+'</div>',
   save:v=>{if(!(v.debiteurs||[]).length)return{err:'Cochez au moins un membre (sinon, rien à suivre).'};return{ev:[{t:'collation_ag',date:v.date,hote:v.hote,montant:+v.montant,debiteurs:v.debiteurs.filter(d=>d!==v.hote)}]}}}),
@@ -752,12 +821,351 @@ const FORMS={
  annuler:pre=>({title:'Annuler une écriture',
   init:()=>({motif:''}),
   body:v=>{const e=S.journal.find(x=>x.id===pre.id),d=desc(e);return '<p>Vous allez annuler : <b>'+esc(d.ti)+'</b> du '+fd(e.date)+'.</p><p class="mu">La ligne reste visible dans le journal, marquée « annulée ».</p>'+FLD.txt('motif','Motif de l’annulation',v.motif)},
-  save:v=>{if(!v.motif.trim())return{err:'Indiquez le motif.'};const e=S.journal.find(x=>x.id===pre.id);return{ev:group(e).map(x=>({t:'annulation',cible:x.id,motif:v.motif.trim(),date:todayISO()>U.asOf?todayISO():U.asOf}))}}})
+  save:v=>{if(!v.motif.trim())return{err:'Indiquez le motif.'};const e=S.journal.find(x=>x.id===pre.id);if(e.t==='bien'&&live().some(x=>x.bienId===e.bienId&&x.id!==e.id))return{err:'Des écritures dépendent de ce bien : annulez-les d’abord.'};if(e.t==='bien_revente'&&live().some(x=>x.t==='bien_encaissement'&&x.bienId===e.bienId))return{err:'Annulez d’abord les encaissements de cette revente.'};if(e.t==='invest'&&live().some(x=>x.invId===e.invId&&x.id!==e.id))return{err:'Des écritures dépendent de cet investissement : annulez-les d’abord.'};return{ev:group(e).map(x=>({t:'annulation',cible:x.id,motif:v.motif.trim(),date:todayISO()>U.asOf?todayISO():U.asOf}))}}})
 };
-const T2F={cotisation:'cotisation',remboursement:'remboursement',remboursement_report:'remboursement_report',credit_octroi:'credit',sanction:'sanction',sanction_reglement:'sanction_reglement',sanction_annulation:'sanction_annulation',depense:'depense',engagement:'engagement',recette:'recette',transfert:'transfert',collation_ag:'collation_ag',collation_payee:'collation_payee',releve:'releve'};
-const MENU=[['Cotisations et crédits',[['cotisation','💰','Cotisation'],['remboursement','↩️','Remboursement'],['credit','🏦','Nouveau crédit'],['rachat','🔁','Rachat de crédit']]],
+/* ======================= Investissements ======================= */
+/* Le capital est remboursé en premier, le bénéfice ensuite. Aucun intérêt automatique. */
+const nomPorteur=e=>{if(e.membre)return memNom(e.membre);const o=e.t==='invest'?e:S.journal.find(x=>x.t==='invest'&&x.invId===e.invId);return(o&&o.porteurNom)||'—'};
+const pctF=(x,d)=>String(Math.round(x*100*Math.pow(10,d))/Math.pow(10,d)).replace('.',',')+' %';
+function rendementMensuel(capital,debut,lignes){
+ const t=d=>(new Date(d)-new Date(debut))/(864e5*30.4375),v=r=>lignes.reduce((s,l)=>s+l.montant/Math.pow(1+r,t(l.date)),0)-capital;
+ if(!(capital>0)||!debut||!lignes.length||!(v(0)>0)||v(1)>0)return null;
+ let a=0,b=1;for(let i=0;i<60;i++){const m=(a+b)/2;if(v(m)>0)a=m;else b=m}return a}
+function calcInvest(asOf){
+ const ev=live(asOf);
+ return ev.filter(e=>e.t==='invest').map(o=>{
+  const suite=ev.filter(x=>x.invId===o.invId&&x.id!==o.id);
+  let benefice=o.benefice,lignes=o.echeancier,refAG=o.refAG;
+  const avenants=suite.filter(x=>x.t==='invest_avenant');avenants.forEach(a=>{benefice=a.benefice;lignes=a.echeancier;refAG=a.refAG});
+  const paiements=suite.filter(x=>x.t==='invest_paiement'),abandons=suite.filter(x=>x.t==='invest_abandon');
+  const recu=paiements.reduce((s,x)=>s+x.montant,0),abandon=abandons.reduce((s,x)=>s+x.montant,0),total=o.capital+benefice;
+  const capRecu=Math.min(recu,o.capital),benRecu=Math.max(0,recu-o.capital);
+  const benLibre=Math.max(0,benefice-benRecu),abBen=Math.min(abandon,benLibre),capital=Math.max(0,o.capital-capRecu-(abandon-abBen)),benRestant=benLibre-abBen,reste=capital+benRestant;
+  let couvert=recu,du=0;
+  const ech=lignes.map(l=>{const p=Math.min(couvert,l.montant);couvert-=p;const echu=l.date<asOf,manque=l.montant-p;if(echu)du+=manque;
+   return{date:l.date,montant:l.montant,paye:p,statut:manque<=0?'payée':echu?'en retard':p>0?'partielle':'à venir'}});
+  return{id:o.invId,nature:o.nature||'invest',src:o,membre:o.membre,porteur:nomPorteur(o),projet:o.projet,capital0:o.capital,benefice,total,recu,capRecu,benRecu,abandon,capital,benRestant,reste,ech,
+   retard:Math.min(du,reste),prochaine:reste>0?ech.find(l=>l.paye<l.montant&&l.date>=asOf)||null:null,paiements,avenants,abandons,ouvert:reste>0,refAG,conditions:o.conditions||'',lignes}})}
+function partPaiement(e){
+ const c=cancelledSet(),o=S.journal.find(x=>x.t==='invest'&&x.invId===e.invId&&!c.has(x.id));if(!o)return null;
+ const avant=live().filter(x=>x.t==='invest_paiement'&&x.invId===e.invId&&cmp(x,e)<0).reduce((s,x)=>s+x.montant,0),cap=Math.max(0,Math.min(e.montant,o.capital-avant));
+ return{cap,ben:e.montant-cap,projet:o.projet}}
+function genererEch(total,nb,premiere,montant){
+ const n=Math.max(1,Math.min(120,Math.round(nb)||1)),m=n===1?total:(montant>0?montant:Math.floor(total/n/5000)*5000||Math.floor(total/n)),j=parse(premiere).d,L=[];
+ for(let i=0;i<n;i++)L.push({date:addMonths(premiere,i,j),montant:i<n-1?m:total-m*(n-1)});return L}
+const echTexte=L=>L.map(l=>fd(l.date)+'  '+sepM(l.montant)).join('\n');
+function lireLignes(t){
+ const out=[];
+ for(const brut of String(t||'').split('\n')){const s=brut.trim();if(!s)continue;
+  const m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})[\s:;=-]+([\d\s.]+?)\s*F?$/i);
+  if(!m)return{err:'Ligne non comprise : « '+s+' ». Écrivez par exemple : 10/12/2026 300 000'};
+  const d=+m[1],mo=+m[2],y=+m[3],v=Number(m[4].replace(/\D/g,''));
+  if(mo<1||mo>12||d<1||d>lastDay(y,mo))return{err:'Date impossible : « '+s+' »'};
+  if(!(v>0))return{err:'Montant manquant : « '+s+' »'};
+  out.push({date:mk(y,mo,d),montant:v})}
+ out.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);return{lignes:out}}
+function validerEch(texte,total){const r=lireLignes(texte);if(r.err)return r;if(!r.lignes.length)return{err:'Indiquez l’échéancier.'};
+ const s=r.lignes.reduce((a,l)=>a+l.montant,0);if(s!==total)return{err:'L’échéancier totalise '+fmt(s)+' au lieu de '+fmt(total)+'.'};return r}
+const zone=(n,l,v,lig,h,auto)=>'<div class="f"><label for="'+n+'">'+l+'</label><textarea id="'+n+'" name="'+n+'" rows="'+lig+'"'+(auto?' data-auto="1"':'')+'>'+esc(v)+'</textarea>'+(h?'<small>'+h+'</small>':'')+'</div>';
+const champTaux=(v,l)=>'<div class="duo">'+FLD.num('benefice',l||'Bénéfice attendu (F)',v.benefice)+'<div class="f"><label for="taux">Taux sur la durée (%)</label><input id="taux" name="taux" type="number" inputmode="decimal" step="any" min="0" value="'+esc(v.taux)+'"></div></div><p class="mu">Saisissez l’un, l’autre se calcule. La valeur saisie fait foi.</p>';
+const champsEch=v=>'<div class="duo">'+FLD.num('nb','Nombre d’échéances',v.nb)+FLD.date('premiere','Première échéance',v.premiere)+'</div>'+FLD.num('montantEch','Montant d’une échéance (F)',v.montantEch,'Vide : calculé. La dernière échéance reçoit le solde.')+zone('lignes','Échéancier (une ligne : date puis montant)',v.lignes,6,'Modifiable librement.',v.lignesAuto);
+function lierTermes(el,v){
+ const n=el.name,mettre=(id,val)=>{const x=$('#'+id);if(x)x.value=val;v[id]=val};
+ if(n==='benefice')v.base='benefice';if(n==='taux')v.base='taux';
+ if(n==='capital'||n==='benefice'||n==='taux'){const c=+v.capital||0;
+  if(v.base==='taux'){if(n!=='benefice')mettre('benefice',c&&v.taux!==''?Math.round(c*v.taux/100):'')}
+  else if(n!=='taux')mettre('taux',c&&v.benefice!==''?Math.round(v.benefice/c*10000)/100:'')}
+ const z=$('#lignes');if(!z)return;
+ if(n==='lignes'){z.removeAttribute('data-auto');return}
+ if(['capital','benefice','taux','nb','premiere','montantEch'].includes(n)&&z.dataset.auto){const t=(+v.capital||0)+(+v.benefice||0);
+  if(t&&v.nb>0&&v.premiere)mettre('lignes',echTexte(genererEch(t,v.nb,v.premiere,+v.montantEch)))}}
+const REF_OBLIG='La référence de la décision est obligatoire (la date de la réunion suffit).';
+const aujourdhui=()=>todayISO()>U.asOf?todayISO():U.asOf;
+Object.assign(FORMS,{
+ invest:pre=>({title:'Nouvel investissement',lie:lierTermes,
+  init:()=>({membre:S.membres[0].id,porteurNom:'',projet:'',date:U.asOf,capital:'',poche:'courant',benefice:'',taux:'',base:'benefice',nb:12,premiere:addMonths(U.asOf,1),montantEch:'',lignes:'',lignesAuto:true,conditions:'',refAG:''}),
+  body:v=>FLD.sel('membre','Porteur du projet',optM().concat([['','Autre personne']]),v.membre)+FLD.txt('porteurNom','Nom (seulement pour « Autre personne »)',v.porteurNom)+FLD.txt('projet','Projet',v.projet)+FLD.date('date','Date de remise des fonds',v.date)+FLD.num('capital','Capital investi (F)',v.capital)+FLD.sel('poche','Poche de décaissement',optP(),v.poche)+champTaux(v)+champsEch(v)+zone('conditions','Conditions particulières (facultatif)',v.conditions,2)+FLD.txt('refAG','Décision — référence ou date (obligatoire)',v.refAG),
+  hint:v=>{const c=+v.capital||0,b=+v.benefice||0;if(!c)return '';let h='Total à recevoir : <b>'+fmt(c+b)+'</b>';const r=lireLignes(v.lignes);
+   if(r.lignes&&r.lignes.length){const m=rendementMensuel(c,v.date,r.lignes);if(m!=null)h+='<br>Rendement équivalent : environ <b>'+pctF(m,1)+'</b> par mois sur le capital restant (indicatif).'}
+   const E=etat(v.date||U.asOf),sortie=v.date>=S.ouverture.date?c:0,aT=E.patrimoine-sortie+c+b,res=aT?(E.net-sortie-E.engTot)/aT:0;
+   return hb(h)+(res<E.minReserve?hb('⚠ Après cet investissement, la réserve de caisse serait de '+Math.round(res*100)+' % (minimum '+Math.round(E.minReserve*100)+' %, art. 26-4). Rien n’est bloqué : la décision revient à l’AG.','wa'):'')},
+  save:v=>{if(!v.membre&&!v.porteurNom.trim())return{err:'Indiquez le nom du porteur.'};if(!v.projet.trim())return{err:'Nommez le projet.'};if(!v.date)return{err:'Indiquez la date de remise des fonds.'};if(!(v.capital>0))return{err:'Indiquez le capital.'};if(v.benefice===''||!(v.benefice>=0))return{err:'Indiquez le bénéfice ou le taux.'};
+   const r=validerEch(v.lignes,v.capital+v.benefice);if(r.err)return r;if(r.lignes[0].date<=v.date)return{err:'La première échéance doit suivre la remise des fonds.'};if(!v.refAG.trim())return{err:REF_OBLIG};
+   return{ev:[{t:'invest',invId:'I'+Date.now().toString(36),date:v.date,membre:v.membre,porteurNom:v.membre?'':v.porteurNom.trim(),projet:v.projet.trim(),capital:+v.capital,benefice:+v.benefice,taux:v.benefice/v.capital,base:v.base,echeancier:r.lignes,conditions:v.conditions.trim(),refAG:v.refAG.trim(),poche:v.date>=S.ouverture.date?v.poche:''}]}}}),
+ invest_paiement:pre=>{
+  const liste=()=>calcInvest(FAR).filter(i=>i.ouvert||i.id===pre.invId);
+  const ancien=id=>SH&&SH.corr&&SH.corr.invId===id?SH.corr.montant:0;
+  return{title:'Paiement d’investissement',
+  init:()=>{const id=pre.invId||(liste()[0]||{}).id||'',i=calcInvest(FAR).find(x=>x.id===id),p=i&&i.ech.find(l=>l.paye<l.montant);
+   return{invId:id,date:pre.date||U.asOf,montant:pre.montant!=null?pre.montant:p?Math.min(p.montant-p.paye,i.reste):'',poche:pre.poche||'om',ref:pre.ref||''}},
+  body:v=>FLD.sel('invId','Investissement',liste().map(i=>[i.id,i.porteur+' — '+i.projet]),v.invId)+FLD.date('date','Date du paiement',v.date)+FLD.num('montant','Montant reçu (F)',v.montant)+FLD.sel('poche','Poche',optP(),v.poche)+FLD.txt('ref','Référence / preuve',v.ref),
+  hint:v=>{const i=calcInvest(FAR).find(x=>x.id===v.invId);if(!i)return hb('Aucun investissement en cours.','wa');
+   const a=ancien(i.id),capAvant=Math.max(0,i.capital+Math.min(a,i.capRecu)),m=+v.montant||0,cap=Math.min(m,capAvant);
+   return hb('Reste à recevoir : <b>'+fmt(i.reste+a)+'</b>.<br>Ce paiement : capital <b>'+fmt(cap)+'</b>, bénéfice <b>'+fmt(m-cap)+'</b> (le capital d’abord).')},
+  save:v=>{const i=calcInvest(FAR).find(x=>x.id===v.invId);if(!i)return{err:'Choisissez un investissement.'};if(!v.date||!(v.montant>0))return{err:'Date et montant obligatoires.'};
+   if(v.date<i.src.date)return{err:'Date antérieure à la remise des fonds.'};const max=i.reste+ancien(i.id);if(v.montant>max)return{err:'Montant supérieur au reste à recevoir ('+fmt(max)+').'};
+   return{ev:[{t:'invest_paiement',invId:i.id,membre:i.membre,date:v.date,montant:+v.montant,poche:v.poche,ref:v.ref}]}}}},
+ invest_avenant:pre=>{const i=calcInvest(FAR).find(x=>x.id===pre.invId);return{title:'Avenant : nouvelles conditions',lie:lierTermes,
+  init:()=>({date:U.asOf,capital:i?i.capital0:0,benefice:i?i.benefice:'',taux:i?Math.round(i.benefice/i.capital0*10000)/100:'',base:'benefice',nb:i?i.lignes.length:1,premiere:i?i.lignes[0].date:'',montantEch:'',lignes:i?echTexte(i.lignes):'',lignesAuto:false,motif:'',refAG:''}),
+  body:v=>!i?hb('Investissement introuvable.','wa'):hb('<b>'+esc(i.porteur)+'</b> — '+esc(i.projet)+'<br>Capital '+fmt(i.capital0)+' · déjà reçu '+fmt(i.recu))+FLD.date('date','Date de l’avenant',v.date)+champTaux(v,i.nature==='special'?'Intérêts convenus (F)':'')+zone('lignes','Nouvel échéancier complet (paiements passés compris)',v.lignes,8)+FLD.txt('motif','Motif',v.motif)+FLD.txt('refAG','Décision — référence ou date (obligatoire)',v.refAG),
+  save:v=>{if(!i)return{err:'Investissement introuvable.'};if(v.benefice===''||!(v.benefice>=0))return{err:'Indiquez le bénéfice ou le taux.'};const total=i.capital0+v.benefice;if(total<i.recu+i.abandon)return{err:'Le total ne peut pas être inférieur à ce qui est déjà reçu ou abandonné.'};
+   const r=validerEch(v.lignes,total);if(r.err)return r;if(!v.motif.trim())return{err:'Indiquez le motif.'};if(!v.refAG.trim())return{err:REF_OBLIG};
+   return{ev:[{t:'invest_avenant',invId:i.id,membre:i.membre,date:v.date,benefice:+v.benefice,echeancier:r.lignes,motif:v.motif.trim(),refAG:v.refAG.trim()}]}}}},
+ invest_abandon:pre=>{const i=calcInvest(FAR).find(x=>x.id===pre.invId);return{title:'Abandon (total ou partiel)',
+  init:()=>({date:U.asOf,montant:i?i.reste:'',motif:'',refAG:''}),
+  body:v=>!i?hb('Investissement introuvable.','wa'):hb('<b>'+esc(i.porteur)+'</b> — reste à recevoir '+fmt(i.reste)+'. L’abandon porte d’abord sur le bénéfice, puis sur le capital.')+FLD.date('date','Date',v.date)+FLD.num('montant','Montant abandonné (F)',v.montant)+FLD.txt('motif','Motif',v.motif)+FLD.txt('refAG','Décision — référence ou date (obligatoire)',v.refAG),
+  save:v=>{if(!i)return{err:'Investissement introuvable.'};if(!(v.montant>0)||v.montant>i.reste)return{err:'Montant entre 1 F et '+fmt(i.reste)+'.'};if(!v.motif.trim())return{err:'Indiquez le motif.'};if(!v.refAG.trim())return{err:REF_OBLIG};
+   return{ev:[{t:'invest_abandon',invId:i.id,membre:i.membre,date:v.date,montant:+v.montant,motif:v.motif.trim(),refAG:v.refAG.trim()}]}}}},
+ conversion:pre=>{
+  const c=calcCredits(FAR).find(x=>x.id===pre.creditId),rem=c?c.remb.filter(r=>r.t==='remboursement'):[],report=!!c&&c.src.t==='credit_report';
+  const repris=r=>(r.capital||0)+(r.interets||0),dejaSaisi=rem.reduce((s,r)=>s+repris(r),0);
+  return{title:'Transformer en investissement',lie:lierTermes,
+  init:()=>({projet:'',date:c&&!report?c.src.date:'',capital:c?c.capital0:'',benefice:'',taux:'',base:'benefice',nb:12,premiere:'',montantEch:'',lignes:'',lignesAuto:true,anciens:'',conditions:'',refAG:''}),
+  body:v=>!c?hb('Crédit introuvable.','wa'):hb('<b>'+esc(memNom(c.membre))+'</b> : ce crédit sera remplacé par un investissement, sans aucun intérêt automatique. Les lignes remplacées restent visibles, barrées, dans le journal.')+FLD.txt('projet','Projet',v.projet)+
+   (report?FLD.date('date','Remise des fonds (avant le '+fd(S.ouverture.date)+')',v.date):'<p>Fonds remis le <b>'+fd(c.src.date)+'</b>.</p>')+'<p>Capital investi : <b>'+fmt(c.capital0)+'</b></p>'+champTaux(v)+champsEch(v)+
+   (report?zone('anciens','Paiements reçus avant le '+fd(S.ouverture.date)+' (une ligne : date puis montant)',v.anciens,3,'Ils sont déjà dans le solde d’ouverture : aucun effet sur les poches.'):'')+(rem.length?hb('Déjà saisi dans l’app, repris automatiquement : '+rem.map(r=>fd(r.date)+' — '+fmt(repris(r))).join(' ; ')+'.'):'')+
+   zone('conditions','Conditions particulières (facultatif)',v.conditions,2)+FLD.txt('refAG','Décision — référence ou date (obligatoire)',v.refAG),
+  hint:v=>{if(!c||v.benefice==='')return '';const a=lireLignes(v.anciens),recu=dejaSaisi+(a.lignes||[]).reduce((s,l)=>s+l.montant,0),total=c.capital0+(+v.benefice||0),cap=Math.max(0,c.capital0-recu),r=lireLignes(v.lignes);
+   const m=r.lignes&&v.date?rendementMensuel(c.capital0,v.date,r.lignes):null;
+   return hb('Après transformation : reçu <b>'+fmt(recu)+'</b> · reste à recevoir <b>'+fmt(total-recu)+'</b> (capital '+fmt(cap)+', bénéfice '+fmt(total-recu-cap)+').'+(m!=null?'<br>Rendement équivalent : environ <b>'+pctF(m,1)+'</b> par mois sur le capital restant (indicatif).':''))},
+  save:v=>{if(!c)return{err:'Crédit introuvable.'};if(c.src.grp||c.src.retenueRachat||c.src.retenueCollation||c.remb.some(r=>r.t==='rachat_cloture'))return{err:'Ce crédit comporte un rachat ou une retenue : il ne peut pas être transformé.'};
+   if(!v.projet.trim())return{err:'Nommez le projet.'};if(!v.date)return{err:'Indiquez la date de remise des fonds.'};if(report&&v.date>=S.ouverture.date)return{err:'Pour un crédit repris, la remise des fonds précède le '+fd(S.ouverture.date)+'.'};
+   if(v.benefice===''||!(v.benefice>=0))return{err:'Indiquez le bénéfice ou le taux.'};const total=c.capital0+v.benefice,r=validerEch(v.lignes,total);if(r.err)return r;
+   const a=lireLignes(v.anciens);if(a.err)return a;if(a.lignes.some(l=>l.date>=S.ouverture.date||l.date<v.date))return{err:'Les paiements anciens se situent entre la remise des fonds et le '+fd(S.ouverture.date)+'.'};
+   if(a.lignes.reduce((s,l)=>s+l.montant,dejaSaisi)>total)return{err:'Les paiements reçus dépassent le total à recevoir.'};if(!v.refAG.trim())return{err:REF_OBLIG};
+   const id='I'+Date.now().toString(36),motif='Transformation en investissement — '+v.refAG.trim(),pay=(date,montant,poche,ref)=>({t:'invest_paiement',invId:id,membre:c.membre,date,montant,poche,ref:ref||'',conv:true});
+   return{ev:[{t:'annulation',cible:c.src.id,motif,date:aujourdhui()}].concat(rem.map(x=>({t:'annulation',cible:x.id,motif,date:aujourdhui()})),
+    [{t:'invest',invId:id,date:v.date,membre:c.membre,porteurNom:'',projet:v.projet.trim(),capital:c.capital0,benefice:+v.benefice,taux:v.benefice/c.capital0,base:v.base,echeancier:r.lignes,conditions:v.conditions.trim(),refAG:v.refAG.trim(),poche:report?'':c.src.poche,conv:true,creditId:c.id}],
+    a.lignes.map(l=>pay(l.date,l.montant,'')),rem.filter(x=>repris(x)>0).map(x=>pay(x.date,repris(x),x.poche,x.ref)),
+    rem.filter(x=>x.sanctions>0).map(x=>({t:'sanction_reglement',date:x.date,membre:x.membre,montant:x.sanctions,poche:x.poche})))}}}}
+});
+/* ---- Écrans ---- */
+const chipEch=l=>'<span class="chip '+(l.statut==='payée'?'ok':l.statut==='en retard'?'er':l.statut==='partielle'?'wa':'mu')+'">'+l.statut+'</span>';
+function carteInvest(i,clic){
+ return '<div class="card"'+(clic?' data-act="invest" data-id="'+esc(i.id)+'" style="cursor:pointer"':'')+'><div class="rw" style="border:0;padding-top:0"><h2>'+(i.retard?'🟠':i.nature==='special'?'💳':'🏗️')+' '+esc(i.porteur)+'</h2><span class="num">'+fmt(i.reste)+'</span></div><p class="mu">'+esc(i.projet)+'</p>'+
+ '<div class="mrow"><span>'+(i.nature==='special'?'Capital prêté / total à rembourser':'Capital investi / total à recevoir')+'</span><span class="num">'+fmt(i.capital0)+' / '+fmt(i.total)+'</span></div>'+
+ '<div class="mrow"><span>'+(i.nature==='special'?'Remboursé':'Déjà reçu')+'</span><span class="num">'+fmt(i.recu)+'</span></div>'+
+ '<div class="mrow"><span>Reste : capital + '+(i.nature==='special'?'intérêts':'bénéfice')+'</span><span class="num">'+fmt(i.capital)+' + '+fmt(i.benRestant)+'</span></div>'+
+ (i.retard?'<div class="mrow"><span>En retard</span><span class="num neg">'+fmt(i.retard)+'</span></div>':'')+
+ '<div class="mrow"><span>Prochaine échéance</span><span>'+(i.prochaine?fd(i.prochaine.date)+' <small>('+fmt(i.prochaine.montant-i.prochaine.paye)+')</small>':i.ouvert?'—':'<span class="chip ok">soldé</span>')+'</span></div></div>'}
+function sectionInvest(){
+ const L=calcInvest(U.asOf).filter(i=>i.nature!=='special');
+ return '<h3 id="sec-invest">Investissements</h3><div class="btns"><button class="btn pri" data-act="form" data-type="invest">Nouvel investissement</button><button class="btn" data-act="form" data-type="invest_paiement">Paiement reçu</button></div><div class="grid">'+(L.filter(i=>i.ouvert).map(i=>carteInvest(i,true)).join('')||'<p class="mu">Aucun investissement en cours.</p>')+'</div>'+
+ (L.some(i=>!i.ouvert)?'<h3>Investissements soldés</h3><div class="grid">'+L.filter(i=>!i.ouvert).map(i=>carteInvest(i,true)).join('')+'</div>':'')}
+function vInvest(id){
+ const i=calcInvest(U.asOf).find(x=>x.id===id);if(!i){U.invest=null;return vCredits()}
+ const m=rendementMensuel(i.capital0,i.src.date,i.lignes),btn=(t,l,p)=>'<button class="btn'+(p?' pri':'')+'" data-act="form" data-type="'+t+'" data-inv="'+esc(i.id)+'">'+l+'</button>';
+ const E=i.ech.map((l,n)=>'<div class="mrow"><span>'+(n+1)+'. '+fd(l.date)+'<br><small>'+fmt(l.montant)+(l.paye&&l.paye<l.montant?' · reçu '+fmt(l.paye):'')+'</small></span><span>'+chipEch(l)+'</span></div>').join('');
+ const H=[i.src].concat(i.avenants,i.paiements,i.abandons).sort((a,b)=>cmp(b,a)).map(e=>journalRow(e,true)).join('');
+ return '<button class="back" data-act="back">‹ Crédits et investissements</button><header class="top"><h1>'+esc(i.porteur)+'</h1></header>'+carteInvest(i,false)+
+ '<div class="card" style="margin-top:12px"><div class="mrow"><span>Remise des fonds</span><span>'+fd(i.src.date)+'</span></div><div class="mrow"><span>'+(i.nature==='special'?'Intérêts':'Bénéfice')+' / taux sur la durée</span><span class="num">'+fmt(i.benefice)+' · '+pctF(i.benefice/i.capital0,2)+'</span></div>'+
+ (m!=null?'<div class="mrow"><span>Rendement équivalent <small>(indicatif)</small></span><span class="num">≈ '+pctF(m,1)+' par mois</span></div>':'')+
+ (i.abandon?'<div class="mrow"><span>Abandonné</span><span class="num">'+fmt(i.abandon)+'</span></div>':'')+
+ '<div class="mrow"><span>Décision</span><span>'+esc(i.refAG)+'</span></div>'+(i.conditions?'<p class="mu">'+esc(i.conditions)+'</p>':'')+'</div>'+
+ (i.ouvert?'<div class="btns">'+btn('invest_paiement',i.nature==='special'?'Remboursement':'Paiement reçu',true)+btn('invest_avenant','Avenant')+btn('invest_abandon','Abandon')+'</div>':'')+
+ '<div class="grid"><div class="card"><h2>Échéancier</h2>'+E+'</div></div><h3>Écritures de ce dossier</h3>'+H}
+
+/* ======================= Réglages par décision ======================= */
+/* Aucun réglage sensible ne se modifie en silence : chaque changement est une écriture datée. */
+const PLAFOND_REGLEMENT=1500000;
+function reglBase(cle){
+ const[g,k]=cle.split(':');
+ if(cle==='plafond')return S.params.plafond!=null?S.params.plafond:PLAFOND_REGLEMENT;
+ if(g==='ouverture')return S.ouverture[k];
+ if(g==='bareme'){const b=S.bareme.find(x=>x.id===k);return b?b.montant:0}
+ return S.params[cle]}
+/* Valeur en vigueur à la date d : la dernière décision dont la date d'effet est atteinte. */
+function regl(cle,d){const v0=reglBase(cle),L=S.journal.filter(e=>e.t==='reglage'&&e.cle===cle);if(!L.length)return v0;
+ const c=cancelledSet(),limite=d||'9999-12-31';return L.sort(cmp).reduce((v,e)=>!c.has(e.id)&&e.date<=limite?e.valeur:v,v0)}
+function sectionSpecial(){const L=calcInvest(U.asOf).filter(i=>i.nature==='special');
+ return '<h3 id="sec-special">Crédits spéciaux <small>(au-dessus du plafond)</small></h3><div class="btns"><button class="btn pri" data-act="form" data-type="credit_special">Nouveau crédit spécial</button></div><div class="grid">'+(L.map(i=>carteInvest(i,true)).join('')||'<p class="mu">Aucun crédit spécial.</p>')+'</div>'}
+function blocsSuivi(asOf){const t=(n,l)=>l.length?'<h2 style="margin-top:16px">'+n+'</h2><div class="grid">'+l.join('')+'</div>':'',I=calcInvest(asOf);
+ return t('Crédits spéciaux',I.filter(i=>i.nature==='special').map(i=>carteInvest(i,false)))+t('Investissements',I.filter(i=>i.nature!=='special').map(i=>carteInvest(i,false)))+t('Biens',calcBiens(asOf).map(b=>carteBien(b,false)))}
+const REGL_LIB={cotisation:'Cotisation mensuelle',penalite:'Pénalité par mois de retard',plafond:'Plafond du crédit classique',taux:'Taux mensuel d’un nouveau crédit',duree:'Durée par défaut d’un crédit',collation:'Collation par membre',reserve:'Réserve minimale de caisse'};
+const reglNom=cle=>{const[g,k]=cle.split(':');if(g==='ouverture')return 'Solde d’ouverture, '+pNom(k);if(g==='bareme'){const b=S.bareme.find(x=>x.id===k);return 'Barème, '+(b?b.motif:k)}return REGL_LIB[cle]||cle};
+const estPct=c=>c==='taux'||c==='reserve';
+const reglTxt=(cle,v)=>estPct(cle)?String(Math.round(v*10000)/100).replace('.',',')+' %':cle==='duree'?v+' mois':fmt(v);
+function moisCouverts(total){let n=0,r=total;while(n<600){const[y,m]=addKey(S.params.debutSuivi,n).split('-').map(Number),c=regl('cotisation',secondSunday(y,m));if(!(c>0)||r<c)break;r-=c;n++}return{n,r}}
+const ouvertSpecial=m=>calcInvest('9999-12-31').some(i=>i.nature==='special'&&i.membre===m&&i.ouvert);
+const estSpecial=id=>S.journal.some(x=>x.t==='invest'&&x.invId===id&&x.nature==='special');
+Object.assign(FORMS,{
+ reglage:pre=>{const cle=pre.cle,ouv=cle.indexOf('ouverture:')===0,k=estPct(cle)?100:1;
+  return{title:'Décision : '+reglNom(cle),
+  init:()=>({valeur:Math.round(regl(cle,ouv?FAR:U.asOf)*k*100)/100,date:aujourdhui(),motif:'',refAG:''}),
+  body:v=>hb('Valeur en vigueur : <b>'+esc(reglTxt(cle,regl(cle,ouv?FAR:v.date)))+'</b>'+(ouv?'<br>Correction d’un solde d’ouverture : elle s’applique depuis le '+fd(S.ouverture.date)+' et reste visible au journal.':'<br>La nouvelle valeur ne vaut qu’à partir de sa date d’effet.'))+
+   '<div class="f"><label for="valeur">Nouvelle valeur '+(estPct(cle)?'(%)':cle==='duree'?'(mois)':'(F)')+'</label><input id="valeur" name="valeur" type="number" inputmode="decimal" step="any" min="0" value="'+esc(v.valeur)+'"></div>'+
+   FLD.date('date',ouv?'Date de la décision':'Date d’effet (aujourd’hui ou plus tard)',v.date)+FLD.txt('motif','Motif',v.motif)+FLD.txt('refAG',(cle==='plafond'?'Décision de l’AG':'Décision')+' — référence ou date (obligatoire)',v.refAG),
+  save:v=>{if(v.valeur===''||!(v.valeur>=0))return{err:'Indiquez la nouvelle valeur.'};if((cle==='cotisation'||cle==='plafond'||cle==='duree')&&!(v.valeur>0))return{err:'La valeur doit être supérieure à zéro.'};
+   if(!v.date)return{err:'Indiquez la date.'};if(!ouv&&v.date<todayISO())return{err:'Un réglage ne peut pas prendre effet dans le passé.'};if(!v.refAG.trim())return{err:REF_OBLIG};
+   const valeur=v.valeur/k,ancien=regl(cle,ouv?FAR:v.date);if(valeur===ancien)return{err:'La valeur est inchangée.'};
+   return{ev:[{t:'reglage',cle,valeur,ancien,date:v.date,motif:(v.motif||'').trim(),refAG:v.refAG.trim()}]}}}},
+ credit_special:pre=>({title:'Crédit spécial',lie:lierTermes,
+  init:()=>({membre:S.membres[0].id,date:U.asOf,capital:'',poche:'courant',benefice:'',taux:'',base:'benefice',nb:12,premiere:addMonths(U.asOf,1),montantEch:'',lignes:'',lignesAuto:true,conditions:'',refAG:''}),
+  body:v=>FLD.sel('membre','Membre',optM(),v.membre,true)+FLD.date('date','Date d’octroi',v.date)+FLD.num('capital','Capital accordé (F)',v.capital,'Au-dessus du plafond de '+fmt(regl('plafond',v.date))+'.')+FLD.sel('poche','Poche de décaissement',optP(),v.poche)+champTaux(v,'Intérêts convenus (F)')+champsEch(v)+zone('conditions','Conditions particulières (facultatif)',v.conditions,2)+FLD.txt('refAG','Décision d’AG (deux tiers, fondateurs unanimes) — référence ou date (obligatoire)',v.refAG),
+  dyn:v=>{const st=memStat(v.membre,v.date||U.asOf);let h='';
+   if(calcCredits(FAR).some(c=>c.membre===v.membre&&c.ouvert)||ouvertSpecial(v.membre))h+=hb('⛔ '+esc(memNom(v.membre))+' a déjà un crédit en cours : il doit d’abord être soldé (pas de cumul).','wa');
+   if(st.susp)h+=hb('⛔ '+esc(memNom(v.membre))+' est suspendu (cotisation échue impayée, art. 21).','wa');return h},
+  hint:v=>{const c=+v.capital||0,b=+v.benefice||0;if(!c)return '';let h='Total à rembourser : <b>'+fmt(c+b)+'</b>';const r=lireLignes(v.lignes);
+   if(r.lignes&&r.lignes.length){const m=rendementMensuel(c,v.date,r.lignes);if(m!=null)h+='<br>Équivalent : environ <b>'+pctF(m,1)+'</b> par mois sur le capital restant (indicatif).'}
+   const E=etat(v.date||U.asOf),sortie=v.date>=S.ouverture.date?c:0,T=E.patrimoine-sortie+c+b,res=T?(E.net-sortie-E.engTot)/T:0,min=regl('reserve',v.date||U.asOf);
+   return hb(h)+(res<min?hb('⚠ Après ce crédit, la réserve de caisse serait de '+Math.round(res*100)+' % (minimum '+Math.round(min*100)+' %).','wa'):'')},
+  save:v=>{if(!v.date)return{err:'Indiquez la date.'};if(!(v.capital>0))return{err:'Indiquez le capital.'};const pl=regl('plafond',v.date);
+   if(v.capital<=pl)return{err:'Jusqu’à '+fmt(pl)+', utilisez le crédit classique.'};
+   if(calcCredits(FAR).some(c=>c.membre===v.membre&&c.ouvert)||ouvertSpecial(v.membre))return{err:'Ce membre a déjà un crédit en cours : il doit d’abord être soldé (pas de cumul).'};
+   if(v.benefice===''||!(v.benefice>=0))return{err:'Indiquez les intérêts ou le taux.'};const r=validerEch(v.lignes,v.capital+v.benefice);if(r.err)return r;
+   if(r.lignes[0].date<=v.date)return{err:'La première échéance doit suivre l’octroi.'};if(!v.refAG.trim())return{err:REF_OBLIG};
+   return{ev:[{t:'invest',nature:'special',invId:'K'+Date.now().toString(36),date:v.date,membre:v.membre,porteurNom:'',projet:'Crédit spécial',capital:+v.capital,benefice:+v.benefice,taux:v.benefice/v.capital,base:v.base,echeancier:r.lignes,conditions:v.conditions.trim(),refAG:v.refAG.trim(),poche:v.date>=S.ouverture.date?v.poche:''}]}}})
+});
+/* ---- Écran Paramètres ---- */
+function vParams(){
+ const jour=todayISO()>U.asOf?todayISO():U.asOf;
+ const ligne=(cle,d)=>'<div class="rw"><span>'+esc(reglNom(cle))+'</span><span class="rg"><span class="num">'+reglTxt(cle,regl(cle,d||jour))+'</span><button class="btn sm" data-act="form" data-type="reglage" data-cle="'+esc(cle)+'">Modifier</button></span></div>';
+ const dec=live().filter(e=>e.t==='reglage').sort((a,b)=>cmp(b,a));
+ return '<div class="card"><p class="mu">Chaque changement passe par une décision datée, avec sa référence. Il reste visible au journal et ne modifie pas le passé.</p>'+
+ Object.keys(REGL_LIB).map(c=>ligne(c)).join('')+
+ '<h3>Soldes d’ouverture au '+fd(S.ouverture.date)+'</h3>'+POCHES.map(p=>ligne('ouverture:'+p.id,FAR)).join('')+
+ '<h3>Barème des sanctions</h3>'+S.bareme.map(b=>ligne('bareme:'+b.id)).join('')+
+ '<div class="rw"><span>Premier mois de suivi des cotisations</span><span class="num">'+mLabel(S.params.debutSuivi)+'</span></div>'+
+ '<h3>Membres</h3>'+S.membres.map(m=>'<div class="f"><label>Nom</label><input data-m="'+m.id+'" type="text" value="'+esc(m.nom)+'"></div>').join('')+'</div>'+
+ '<h3>Décisions enregistrées</h3>'+(dec.map(e=>journalRow(e,true)).join('')||'<p class="mu">Aucune décision.</p>')}
+
+/* ======================= Biens ======================= */
+/* L'argent dépensé devient un bien : il quitte le solde à terme et compte dans le patrimoine. */
+const SITUATIONS={achat:['Achat en cours','wa'],attente:['En attente','mu'],acquis:['Acquis','ok'],revente:['Revente en cours','wa'],revendu:['Revendu','ok'],abandonne:['Abandonné','er']};
+const PREUVES=['Titre foncier','Contrat','Facture','Autre document'];
+function calcBiens(asOf){
+ const ev=live(asOf);
+ return ev.filter(e=>e.t==='bien').map(o=>{
+  const suite=ev.filter(x=>x.bienId===o.bienId&&x.id!==o.id);
+  let base='achat',pause=null,paye=0,enc=0,estim=null,acquis=null,revente=null,abandon=null;
+  for(const x of suite){
+   if(x.t==='bien_paiement')paye+=x.montant;
+   else if(x.t==='bien_attente')pause=x;
+   else if(x.t==='bien_reprise')pause=null;
+   else if(x.t==='bien_acquis'){base='acquis';acquis=x;pause=null}
+   else if(x.t==='bien_valeur')estim=x;
+   else if(x.t==='bien_revente'){base='revente';revente=x;pause=null}
+   else if(x.t==='bien_encaissement')enc+=x.montant;
+   else if(x.t==='bien_abandon'){base='abandonne';abandon=x;pause=null}}
+  if(base==='revente'&&enc>=revente.prix){base='revendu';pause=null}
+  const situation=pause?'attente':base;
+  const valeur=base==='abandonne'||base==='revendu'?0:base==='revente'?revente.prix-enc:estim?estim.valeur:paye;
+  const resultat=base==='revendu'||base==='revente'?revente.prix-paye:base==='abandonne'?(abandon.rembourse||0)-paye:null;
+  return{aEstimer:(base==='achat'||base==='acquis')&&!estim&&!paye,id:o.bienId,src:o,nom:o.nom,nature:o.nature,prix:o.prix||0,date:o.date,base,situation,pause,paye,enc,estim,acquis,revente,abandon,valeur,resultat,ecritures:[o].concat(suite)}})}
+const chipBien=b=>'<span class="chip '+SITUATIONS[b.situation][1]+'">'+SITUATIONS[b.situation][0]+'</span>';
+const optBiens=f=>calcBiens('9999-12-31').filter(f).map(b=>[b.id,b.nom+' — '+SITUATIONS[b.situation][0].toLowerCase()]);
+const leBien=id=>calcBiens('9999-12-31').find(b=>b.id===id);
+const nomBien=id=>{const o=S.journal.find(x=>x.t==='bien'&&x.bienId===id);return o?o.nom:'—'};
+function descBien(e){const n=nomBien(e.bienId),d=x=>x?' · décision : '+x:'';switch(e.t){
+ case'bien':return{ic:'🏡',ti:'Bien — '+e.nom,de:e.nature+(e.anterieur?' · déjà possédé':'')+(e.dateInconnue?' · date d’achat non renseignée':'')+(e.prix?' · prix convenu '+fmt(e.prix):'')+d(e.refAG),mt:0};
+ case'bien_paiement':return{ic:'🏡',ti:'Paiement d’un bien — '+n,de:e.ref?'Réf. '+e.ref:'',mt:-e.montant,p:e.poche};
+ case'bien_attente':return{ic:'⏸️',ti:'Bien mis en attente — '+n,de:e.motif+d(e.refAG),mt:0};
+ case'bien_reprise':return{ic:'▶️',ti:'Reprise du dossier — '+n,de:e.motif||'',mt:0};
+ case'bien_acquis':return{ic:'📜',ti:'Bien acquis — '+n,de:e.preuve+' : '+e.numero+' · original détenu par '+e.detenteur+(e.photo?' · photo envoyée au groupe le '+fd(e.photo):''),mt:0};
+ case'bien_valeur':return{ic:'📈',ti:'Nouvelle estimation — '+n,de:fmt(e.valeur)+(e.motif?' · '+e.motif:'')+d(e.refAG),mt:0};
+ case'bien_revente':return{ic:'🤝',ti:'Revente d’un bien — '+n,de:'prix '+fmt(e.prix)+(e.acheteur?' · acheteur : '+e.acheteur:'')+d(e.refAG),mt:0};
+ case'bien_encaissement':return{ic:'💵',ti:'Encaissement de revente — '+n,de:e.ref?'Réf. '+e.ref:'',mt:e.montant,p:e.poche};
+ case'bien_abandon':return{ic:'🚫',ti:'Bien abandonné — '+n,de:e.motif+(e.rembourse?' · remboursé '+fmt(e.rembourse):'')+d(e.refAG),mt:e.rembourse||0,p:e.rembourse?e.poche:undefined}}}
+Object.assign(FORMS,{
+ bien:pre=>({title:'Nouveau bien',
+  init:()=>({nom:'',nature:'Terrain',date:U.asOf,prix:'',montant:'',poche:'courant',refAG:''}),
+  body:v=>hb('Bien acheté <b>avant le '+fd(S.ouverture.date)+'</b> ? Utilisez « Bien déjà possédé » : la somme ne doit pas sortir une seconde fois des caisses.','wa')+FLD.txt('nom','Désignation (ex. terrain, lieu, superficie)',v.nom)+FLD.sel('nature','Nature',['Terrain','Bâtiment','Matériel','Autre'].map(x=>[x,x]),v.nature)+FLD.date('date','Date',v.date)+FLD.num('prix','Prix convenu (F, facultatif)',v.prix)+FLD.num('montant','Payé maintenant (F)',v.montant,'Les autres paiements se saisissent ensuite.')+FLD.sel('poche','Poche',optP(),v.poche)+FLD.txt('refAG','Décision — référence ou date (obligatoire)',v.refAG),
+  hint:v=>{if(!(v.montant>0))return '';if(v.date<S.ouverture.date)return hb('Paiement avant l’ouverture : déjà compris dans le solde initial, aucun effet sur les poches.','wa');
+   const E=etat(v.date||U.asOf),T=E.patrimoine,res=T?(E.net-v.montant-E.engTot)/T:0,min=regl('reserve',v.date||U.asOf);return hb('<b>'+fmt(v.montant)+' sortiront</b> de la poche '+pNom(v.poche)+'.')+(res<min?hb('⚠ Après ce paiement, la réserve de caisse serait de '+Math.round(res*100)+' % (minimum '+Math.round(min*100)+' %). Rien n’est bloqué.','wa'):'')},
+  save:v=>{if(!v.nom.trim())return{err:'Désignez le bien.'};if(!v.date)return{err:'Indiquez la date.'};if(!v.refAG.trim())return{err:REF_OBLIG};
+   const id='B'+Date.now().toString(36),ev=[{t:'bien',bienId:id,date:v.date,nom:v.nom.trim(),nature:v.nature,prix:+v.prix||0,refAG:v.refAG.trim()}];
+   if(v.montant>0)ev.push({t:'bien_paiement',bienId:id,date:v.date,montant:+v.montant,poche:v.poche,ref:''});return{ev}}}),
+ bien_paiement:pre=>({title:'Paiement d’un bien',
+  init:()=>({bienId:pre.bienId||(optBiens(b=>b.base==='achat')[0]||[''])[0],date:pre.date||U.asOf,montant:pre.montant!=null?pre.montant:'',poche:pre.poche||'courant',ref:pre.ref||''}),
+  body:v=>FLD.sel('bienId','Bien',optBiens(b=>b.base==='achat'||b.base==='acquis'||b.id===pre.bienId),v.bienId)+FLD.date('date','Date',v.date)+FLD.num('montant','Montant payé (F)',v.montant)+FLD.sel('poche','Poche',optP(),v.poche)+FLD.txt('ref','Référence / preuve',v.ref),
+  hint:v=>{const b=leBien(v.bienId);return b?hb('Déjà payé : <b>'+fmt(b.paye)+'</b>'+(b.prix?' sur '+fmt(b.prix):'')+'.')+(v.date<S.ouverture.date?hb('Date avant l’ouverture : aucun effet sur les caisses.','wa'):v.montant>0?hb('<b>'+fmt(v.montant)+' sortiront</b> de la poche '+pNom(v.poche)+'.'):''):hb('Aucun achat en cours.','wa')},
+  save:v=>{const b=leBien(v.bienId);if(!b)return{err:'Choisissez un bien.'};if(!v.date||!(v.montant>0))return{err:'Date et montant obligatoires.'};if(v.date<b.date)return{err:'Date antérieure à l’ouverture du dossier.'};
+   return{ev:[{t:'bien_paiement',bienId:b.id,date:v.date,montant:+v.montant,poche:v.poche,ref:v.ref}]}}}),
+ bien_attente:pre=>({title:'Mettre en attente',
+  init:()=>({date:U.asOf,motif:'',refAG:''}),
+  body:v=>hb('<b>'+esc(nomBien(pre.bienId))+'</b> : le dossier est suspendu jusqu’à sa reprise.')+FLD.date('date','Date',v.date)+FLD.txt('motif','Motif (litige, document manquant, décision attendue…)',v.motif)+FLD.txt('refAG','Décision (facultatif)',v.refAG),
+  save:v=>{if(!v.date||!v.motif.trim())return{err:'Date et motif obligatoires.'};return{ev:[{t:'bien_attente',bienId:pre.bienId,date:v.date,motif:v.motif.trim(),refAG:v.refAG.trim()}]}}}),
+ bien_reprise:pre=>({title:'Reprendre le dossier',
+  init:()=>({date:U.asOf,motif:''}),
+  body:v=>hb('<b>'+esc(nomBien(pre.bienId))+'</b> : le dossier retrouve sa situation d’avant l’attente.')+FLD.date('date','Date',v.date)+FLD.txt('motif','Commentaire (facultatif)',v.motif),
+  save:v=>{if(!v.date)return{err:'Indiquez la date.'};return{ev:[{t:'bien_reprise',bienId:pre.bienId,date:v.date,motif:v.motif.trim()}]}}}),
+ bien_acquis:pre=>({title:(leBien(pre.bienId)||{}).base==='acquis'?'Compléter la preuve':'Achat finalisé',
+  init:()=>{const a=(leBien(pre.bienId)||{}).acquis||{},n=x=>x==='à compléter'?'':x||'';return{date:a.date||U.asOf,preuve:PREUVES.includes(a.preuve)?a.preuve:PREUVES[0],numero:n(a.numero),detenteur:n(a.detenteur),photo:a.photo||''}},
+  body:v=>hb('<b>'+esc(nomBien(pre.bienId))+'</b>')+FLD.date('date','Date d’acquisition',v.date)+FLD.sel('preuve','Preuve',PREUVES.map(x=>[x,x]),v.preuve)+FLD.txt('numero','Numéro ou référence du document',v.numero)+FLD.txt('detenteur','Qui détient l’original',v.detenteur)+FLD.date('photo','Photo envoyée au groupe le (facultatif)',v.photo),
+  save:v=>{if(!v.date||!v.numero.trim()||!v.detenteur.trim())return{err:'Date, référence du document et détenteur sont obligatoires.'};return{ev:[{t:'bien_acquis',bienId:pre.bienId,date:v.date,preuve:v.preuve,numero:v.numero.trim(),detenteur:v.detenteur.trim(),photo:v.photo||''}]}}}),
+ bien_valeur:pre=>{const x=leBien(pre.bienId),premiere=!!x&&!x.estim&&!x.paye;
+  return{title:premiere?'Valeur estimée':'Nouvelle estimation',
+  init:()=>({date:premiere?todayISO()>U.asOf?todayISO():U.asOf:U.asOf,valeur:premiere?'':x?x.valeur:'',motif:'',refAG:''}),
+  body:v=>hb('<b>'+esc(nomBien(pre.bienId))+'</b><br>'+(premiere?'Première estimation : la référence d’une décision est facultative. Toute modification ensuite en exigera une.':'Payé : '+fmt(x?x.paye:0)+' · valeur actuelle : '+fmt(x?x.valeur:0)))+FLD.num('valeur','Valeur estimée actuelle (F)',v.valeur)+FLD.date('date','Date de l’estimation',v.date)+(premiere?'':FLD.txt('motif','Motif',v.motif))+FLD.txt('refAG',premiere?'Décision — référence ou date (facultatif)':'Décision — référence ou date (obligatoire)',v.refAG),
+  save:v=>{if(!v.date||v.valeur===''||!(v.valeur>=0))return{err:'Date et valeur obligatoires.'};if(!premiere&&!(v.motif||'').trim())return{err:'Indiquez le motif.'};if(!premiere&&!v.refAG.trim())return{err:REF_OBLIG};
+   return{ev:[{t:'bien_valeur',bienId:pre.bienId,date:v.date,valeur:+v.valeur,motif:premiere?'Première estimation':v.motif.trim(),refAG:v.refAG.trim()}]}}}},
+ bien_revente:pre=>({title:'Revente',
+  init:()=>({date:U.asOf,prix:'',acheteur:'',refAG:''}),
+  body:v=>{const b=leBien(pre.bienId);return hb('<b>'+esc(nomBien(pre.bienId))+'</b> — payé '+fmt(b?b.paye:0))+FLD.date('date','Date de la vente',v.date)+FLD.num('prix','Prix de vente (F)',v.prix)+FLD.txt('acheteur','Acheteur',v.acheteur)+FLD.txt('refAG','Décision — référence ou date (obligatoire)',v.refAG)},
+  hint:v=>{const b=leBien(pre.bienId);if(!b||!(v.prix>0))return '';const g=v.prix-b.paye;return hb((g>=0?'Gain prévu : <b>'+fmt(g):'Perte prévue : <b>'+fmt(-g))+'</b>. Les encaissements se saisissent ensuite.',g<0?'wa':'')},
+  save:v=>{if(!v.date||!(v.prix>0))return{err:'Date et prix obligatoires.'};if(!v.refAG.trim())return{err:REF_OBLIG};return{ev:[{t:'bien_revente',bienId:pre.bienId,date:v.date,prix:+v.prix,acheteur:v.acheteur.trim(),refAG:v.refAG.trim()}]}}}),
+ bien_encaissement:pre=>{const ancien=id=>SH&&SH.corr&&SH.corr.bienId===id?SH.corr.montant:0,liste=()=>optBiens(b=>b.base==='revente'||b.id===pre.bienId);
+  return{title:'Encaissement de revente',
+  init:()=>{const id=pre.bienId||(liste()[0]||[''])[0],b=leBien(id);return{bienId:id,date:pre.date||U.asOf,montant:pre.montant!=null?pre.montant:b&&b.revente?b.revente.prix-b.enc:'',poche:pre.poche||'courant',ref:pre.ref||''}},
+  body:v=>FLD.sel('bienId','Bien vendu',liste(),v.bienId)+FLD.date('date','Date',v.date)+FLD.num('montant','Montant reçu (F)',v.montant)+FLD.sel('poche','Poche',optP(),v.poche)+FLD.txt('ref','Référence / preuve',v.ref),
+  hint:v=>{const b=leBien(v.bienId);return b&&b.revente?hb('Prix de vente '+fmt(b.revente.prix)+' · reste à encaisser <b>'+fmt(b.revente.prix-b.enc+ancien(b.id))+'</b>.'):hb('Aucune revente en cours.','wa')},
+  save:v=>{const b=leBien(v.bienId);if(!b||!b.revente)return{err:'Choisissez un bien en cours de revente.'};if(!v.date||!(v.montant>0))return{err:'Date et montant obligatoires.'};if(v.date<b.revente.date)return{err:'Date antérieure à la vente.'};
+   const max=b.revente.prix-b.enc+ancien(b.id);if(v.montant>max)return{err:'Montant supérieur au reste à encaisser ('+fmt(max)+').'};return{ev:[{t:'bien_encaissement',bienId:b.id,date:v.date,montant:+v.montant,poche:v.poche,ref:v.ref}]}}}},
+ bien_abandon:pre=>({title:'Abandonner le bien',
+  init:()=>({date:U.asOf,rembourse:0,poche:'courant',motif:'',refAG:''}),
+  body:v=>{const b=leBien(pre.bienId);return hb('<b>'+esc(nomBien(pre.bienId))+'</b> — déjà payé '+fmt(b?b.paye:0))+FLD.date('date','Date',v.date)+FLD.num('rembourse','Somme remboursée à l’association (F)',v.rembourse)+FLD.sel('poche','Poche qui la reçoit',optP(),v.poche)+FLD.txt('motif','Motif',v.motif)+FLD.txt('refAG','Décision — référence ou date (obligatoire)',v.refAG)},
+  hint:v=>{const b=leBien(pre.bienId);return b?hb('Perte constatée : <b>'+fmt(Math.max(0,b.paye-(+v.rembourse||0)))+'</b>.','wa'):''},
+  save:v=>{const b=leBien(pre.bienId);if(!b)return{err:'Bien introuvable.'};const r=+v.rembourse||0;if(r<0||r>b.paye)return{err:'Le remboursement va de 0 à '+fmt(b.paye)+'.'};if(!v.date||!v.motif.trim())return{err:'Date et motif obligatoires.'};if(!v.refAG.trim())return{err:REF_OBLIG};
+   return{ev:[{t:'bien_abandon',bienId:b.id,date:v.date,rembourse:r,poche:v.poche,motif:v.motif.trim(),refAG:v.refAG.trim()}]}}})
+});
+/* ---- Écrans ---- */
+function carteBien(b,clic){
+ const l=(a,x)=>'<div class="mrow"><span>'+a+'</span><span class="num">'+x+'</span></div>';
+ return '<div class="card"'+(clic?' data-act="bien" data-id="'+esc(b.id)+'" style="cursor:pointer"':'')+'><div class="rw" style="border:0;padding-top:0"><h2>🏡 '+esc(b.nom)+'</h2>'+chipBien(b)+'</div><p class="mu">'+esc(b.nature)+(b.pause?' · '+esc(b.pause.motif):'')+'</p>'+
+ (b.src.anterieur&&!b.paye?'':l('Payé',fmt(b.paye)+(b.prix?' / '+fmt(b.prix):'')))+(b.revente?l('Prix de vente / encaissé',fmt(b.revente.prix)+' / '+fmt(b.enc)):'')+
+ (b.aEstimer?'<div class="mrow"><span>Valeur estimée</span><span class="chip wa">à compléter</span></div>':l(b.base==='revente'?'Reste à encaisser':b.estim?'Valeur estimée':'Valeur retenue',fmt(b.valeur)))+
+ (b.resultat!=null&&!(b.src.anterieur&&!b.paye)?l(b.resultat>=0?(b.base==='revente'?'Gain prévu':'Gain'):(b.base==='revente'?'Perte prévue':'Perte'),'<span class="'+(b.resultat<0?'neg':'pos')+'">'+fmt(Math.abs(b.resultat))+'</span>'):'')+
+ (b.acquis?'<div class="mrow"><span>Preuve</span><span>'+esc(b.acquis.preuve==='À compléter'&&b.acquis.numero==='à compléter'?'à compléter':b.acquis.preuve+' : '+b.acquis.numero)+'<br><small>original : '+esc(b.acquis.detenteur)+(b.acquis.photo?' · photo au groupe le '+esc(fd(b.acquis.photo)):'')+'</small></span></div>':'')+(clic&&b.aEstimer?'<div class="btns" style="margin-bottom:0"><button class="btn pri" data-act="form" data-type="bien_valeur" data-bien="'+esc(b.id)+'">Indiquer la valeur</button></div>':'')+'</div>'}
+function vBiens(){
+ if(U.bien)return vBien(U.bien);
+ const L=calcBiens(U.asOf),en=L.filter(b=>b.base!=='revendu'&&b.base!=='abandonne'),fin=L.filter(b=>!en.includes(b));
+ return (L.some(b=>b.aEstimer)?'<div class="alert">'+L.filter(b=>b.aEstimer).length+' bien(s) sans valeur estimée : complétez-les au fur et à mesure.</div>':'')+'<div class="btns"><button class="btn pri" data-act="form" data-type="bien_ancien">Bien déjà possédé</button><button class="btn" data-act="form" data-type="bien">Nouvel achat</button></div><div class="grid">'+(en.map(b=>carteBien(b,true)).join('')||'<p class="mu">Aucun bien suivi.</p>')+'</div>'+(fin.length?'<h3>Dossiers clos</h3><div class="grid">'+fin.map(b=>carteBien(b,true)).join('')+'</div>':'')}
+function vBien(id){
+ const b=calcBiens(U.asOf).find(x=>x.id===id);if(!b){U.bien=null;return vBiens()}
+ const btn=(t,l,p)=>'<button class="btn'+(p?' pri':'')+'" data-act="form" data-type="'+t+'" data-bien="'+esc(b.id)+'">'+l+'</button>';
+ const A={achat:btn('bien_paiement','Paiement',true)+btn('bien_acquis','Achat finalisé')+btn('bien_valeur','Estimation')+btn('bien_attente','Mettre en attente')+btn('bien_abandon','Abandonner'),
+  acquis:btn('bien_revente','Revendre',true)+btn('bien_acquis','Preuve')+btn('bien_paiement','Paiement')+btn('bien_valeur','Estimation')+btn('bien_attente','Mettre en attente')+btn('bien_abandon','Abandonner'),
+  attente:btn('bien_reprise','Reprendre',true)+btn('bien_valeur','Estimation')+btn('bien_abandon','Abandonner'),
+  revente:btn('bien_encaissement','Encaissement',true)+btn('bien_attente','Mettre en attente'),revendu:'',abandonne:''}[b.situation];
+ return '<button class="btn sm" data-act="bienRetour">‹ Tous les biens</button><div style="margin-top:10px">'+carteBien(b,false)+'</div>'+(A?'<div class="btns">'+(b.aEstimer?A.replace('>Estimation<','>Indiquer la valeur<'):A)+'</div>':'')+
+ '<h3>Écritures de ce bien</h3>'+b.ecritures.slice().sort((x,y)=>cmp(y,x)).map(e=>journalRow(e,true)).join('')}
+
+const veille=iso=>{const{y,m,d}=parse(iso),x=new Date(y,m-1,d-1);return mk(x.getFullYear(),x.getMonth()+1,x.getDate())};
+Object.assign(FORMS,{bien_ancien:pre=>({title:'Bien déjà possédé',
+ init:()=>({nom:'',nature:'Terrain',valeur:'',date:'',situation:'acquis',preuve:'À compléter',numero:'',detenteur:'',photo:'',motif:'',refAG:''}),
+ body:v=>hb('Pour un bien acheté <b>avant le '+fd(S.ouverture.date)+'</b> : <b>aucune somme ne sortira des caisses</b>.')+
+  FLD.txt('nom','Désignation (ex. terrain, lieu, superficie)',v.nom)+FLD.sel('nature','Nature',['Terrain','Bâtiment','Matériel','Autre'].map(x=>[x,x]),v.nature)+
+  FLD.num('valeur','Valeur estimée actuelle (F)',v.valeur,'Facultative : vous pourrez la saisir plus tard.')+
+  '<details class="plus-f"><summary>Détails facultatifs : date, situation, preuve</summary>'+FLD.date('date','Date d’achat (approximative ; vide si inconnue)',v.date)+FLD.sel('situation','Situation',[['acquis','Acquis'],['achat','Achat en cours'],['attente','En attente']],v.situation)+
+  FLD.sel('preuve','Preuve (bien acquis)',['À compléter'].concat(PREUVES).map(x=>[x,x]),v.preuve)+FLD.txt('numero','Référence du document',v.numero)+FLD.txt('detenteur','Qui détient l’original',v.detenteur)+FLD.date('photo','Photo envoyée au groupe le',v.photo)+FLD.txt('motif','Motif (si en attente)',v.motif)+FLD.txt('refAG','Décision — référence ou date',v.refAG)+'</details>',
+ hint:v=>(v.date&&v.date>=S.ouverture.date?hb('⛔ Achat fait depuis le '+fd(S.ouverture.date)+' : utilisez « Nouvel achat » (après avoir annulé la dépense, s’il a été saisi comme dépense).','wa'):'')+
+  (v.valeur!==''?hb('Valeur comptée dans le patrimoine : <b>'+fmt(+v.valeur)+'</b>.'):hb('Sans valeur pour l’instant : le bien est inscrit et comptera quand vous l’aurez estimé.')),
+ save:v=>{if(!v.nom.trim())return{err:'Désignez le bien.'};
+  if(v.date&&v.date>=S.ouverture.date)return{err:'Achat fait depuis le '+fd(S.ouverture.date)+' : utilisez « Nouvel achat », après avoir annulé la dépense s’il a été saisi comme dépense.'};
+  if(v.valeur!==''&&!(v.valeur>=0))return{err:'La valeur ne peut pas être négative.'};
+  if(calcBiens('9999-12-31').some(b=>b.nom.toLowerCase()===v.nom.trim().toLowerCase()))return{err:'Un bien porte déjà cette désignation.'};
+  const id='B'+Date.now().toString(36),base={bienId:id,date:v.date||veille(S.ouverture.date)},ref=v.refAG.trim();
+  const ev=[Object.assign({t:'bien'},base,{nom:v.nom.trim(),nature:v.nature,prix:0,refAG:ref,anterieur:true,dateInconnue:!v.date})];
+  if(v.situation!=='achat'&&v.situation!=='attente')ev.push(Object.assign({t:'bien_acquis'},base,{preuve:v.preuve,numero:(v.numero||'').trim()||'à compléter',detenteur:(v.detenteur||'').trim()||'à compléter',photo:v.photo||''}));
+  if(v.situation==='attente')ev.push(Object.assign({t:'bien_attente'},base,{motif:(v.motif||'').trim()||'À préciser',refAG:''}));
+  if(v.valeur!=='')ev.push(Object.assign({t:'bien_valeur'},base,{valeur:+v.valeur,motif:'Estimation à l’inscription',refAG:ref}));
+  return{ev}}})});
+const T2F={bien_paiement:'bien_paiement',bien_encaissement:'bien_encaissement',invest_paiement:'invest_paiement',cotisation:'cotisation',remboursement:'remboursement',remboursement_report:'remboursement_report',credit_octroi:'credit',sanction:'sanction',sanction_reglement:'sanction_reglement',sanction_annulation:'sanction_annulation',depense:'depense',engagement:'engagement',recette:'recette',transfert:'transfert',collation_ag:'collation_ag',collation_payee:'collation_payee',releve:'releve'};
+const MENU=[['Cotisations et crédits',[['cotisation','💰','Cotisation'],['remboursement','↩️','Remboursement'],['credit','🏦','Nouveau crédit'],['rachat','🔁','Rachat de crédit'],['credit_special','💳','Crédit spécial']]],
  ['Sanctions',[['sanction','⚖️','Sanction'],['sanction_reglement','✅','Règlement de sanction'],['sanction_annulation','🕊️','Annulation (AG)']]],
  ['Dépenses et autres',[['depense','🧾','Dépense'],['engagement','🗓️','Dépense à prévoir'],['recette','➕','Autre recette'],['transfert','🔄','Transfert entre poches']]],
+ ['Investissements',[['invest','🏗️','Nouvel investissement'],['invest_paiement','💵','Paiement reçu']]],
+ ['Biens',[['bien_ancien','🏡','Bien déjà possédé'],['bien','🏡','Nouvel achat'],['bien_paiement','🏡','Paiement d’un bien'],['bien_encaissement','🤝','Encaissement de revente']]],
  ['Collation et banque',[['collation_ag','🍽️','AG physique'],['collation_payee','🍽️','Collation payée'],['releve','🏛️','Relevé bancaire'],['remboursement_report','📌','Remboursement non ventilé']]]];
 
 let SH=null;
@@ -779,9 +1187,9 @@ function closeSheet(){$('#sheet').classList.remove('open');$('#sheet').innerHTML
 function commit(evs,corr){
  if(corr)group(corr).forEach(x=>pushEv({t:'annulation',cible:x.id,motif:'Correction',date:todayISO()>U.asOf?todayISO():U.asOf}));
  let md=U.asOf;const made=[];evs.forEach(o=>{made.push(pushEv(o));if(o.date&&o.date>md&&o.t!=='annulation')md=o.date});
- U.asOf=md;save();closeSheet();render();
+ U.asOf=md;const cv=made.find(x=>x.t==='invest'&&x.conv);if(cv){U.tab='credits';U.credit=null;U.invest=cv.invId}save();closeSheet();render();if(cv)scrollTo(0,0);
  const one=(made.length===1&&made[0].t!=='annulation'&&T2F[made[0].t])?made[0].id:null;
- toast(made.length&&made[0].t==='annulation'?'Écriture annulée':'Enregistré',one)}
+ toast(cv?'Crédit transformé en investissement':made.length&&made[0].t==='annulation'?'Écriture annulée':'Enregistré',one)}
 function onFormEvent(ev){
  if(!SH||!SH.def||!ev.target.closest('#f'))return;
  const el=ev.target,prev=SH.vals,v=readVals();
@@ -789,10 +1197,11 @@ function onFormEvent(ev){
  Object.keys(prev).forEach(k=>{if(!(k in v))v[k]=prev[k]});
  SH.vals=v;
  if(el.name==='echeance')el.removeAttribute('data-auto');
- if(el.name==='date'){const ec=$('#echeance');if(ec&&ec.dataset.auto)ec.value=addMonths(v.date||todayISO(),S.params.duree)}
+ if(el.name==='date'){const ec=$('#echeance');if(ec&&ec.dataset.auto)ec.value=addMonths(v.date||todayISO(),regl('duree',v.date||todayISO()))}
  if(ev.type==='change'&&el.dataset.dyn){if(SH.def.change)SH.def.change(el.name,v);
   $('#dyn').innerHTML=SH.def.dyn?SH.def.dyn(v):'';
   if(el.name==='motif'||SH.def.change){/* le montant se trouve dans #dyn */}}
+ if(SH.def.lie)SH.def.lie(el,v);
  if(SH.def.hint)$('#hint').innerHTML=SH.def.hint(v)}
 document.addEventListener('input',onFormEvent);
 document.addEventListener('change',onFormEvent);
@@ -801,18 +1210,168 @@ document.addEventListener('change',onFormEvent);
 function toast(m,act){const t=$('#toast');t.innerHTML='<span>'+esc(m)+'</span>'+(act?'<button class="tbtn" data-act="corriger" data-id="'+act+'">Corriger</button>':'');t.style.display='flex';t.style.alignItems='center';clearTimeout(toast.h);toast.h=setTimeout(()=>{t.style.display='none'},act?9000:2600)}
 function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
 function situationHTML(asOf){
- const E=etat(asOf),css=$('style').textContent;
+ const E=etat(asOf),css=$('style').textContent,donnees=donneesFichier(asOf),code=codeDe(asOf,donnees),bloc=JSON.stringify({format:1,app:VERSION,au:asOf,code,donnees}).replace(/</g,'\\u003c');
  return '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Situation AJLEC au '+fd(asOf)+'</title><style>'+css+'#app{padding:12px 16px 40px;max-width:900px;margin:0 auto}nav,.fab{display:none}</style></head><body><main id="app"><h1>AJLEC — Situation au '+fd(asOf)+'</h1><p class="mu">Document en lecture seule généré par le trésorier.</p>'+
- '<div class="hero"><small>Solde net en caisse</small><div class="num big">'+fmt(E.net)+'</div><small>Taux de liquidité : '+Math.round(E.liq*100)+' %</small></div><div class="grid3">'+POCHES.map(p=>'<div class="card pc '+p.id+'"><span>'+p.nom+'</span><span class="num">'+fmt(E.sd[p.id])+'</span></div>').join('')+'</div>'+
- '<div class="card"><div class="rw"><span>Crédits en cours</span><span class="num">'+fmt(E.creances)+'</span></div><div class="rw"><b>Solde à terme</b><span class="num">'+fmt(E.aTerme)+'</span></div><div class="rw"><span>Dépenses à prévoir</span><span class="num">'+fmt(E.engTot)+'</span></div></div><h2 style="margin-top:16px">Fiches des membres</h2><div class="grid">'+S.membres.map(b=>memCard(b,asOf,false)).join('')+'</div></main></body></html>'}
+ '<div class="hero"><small>Solde net en caisse</small><div class="num big">'+fmt(E.net)+'</div><small>Taux de liquidité'+(E.biens.length?' (sur le patrimoine total)':'')+' : '+Math.round(E.liq*100)+' %</small></div><div class="grid3">'+POCHES.map(p=>'<div class="card pc '+p.id+'"><span>'+p.nom+'</span><span class="num">'+fmt(E.sd[p.id])+'</span></div>').join('')+'</div>'+
+ '<div class="card"><div class="rw"><span>Crédits en cours</span><span class="num">'+fmt(E.creances)+'</span></div>'+(E.inv.length?'<div class="rw"><span>Investissements (reste à recevoir)<br><small>dont bénéfice pas encore encaissé : '+fmt(E.invBen)+'</small></span><span class="num">'+fmt(E.invest)+'</span></div>':'')+'<div class="rw"><b>Solde à terme</b><span class="num">'+fmt(E.aTerme)+'</span></div>'+(E.biens.length?'<div class="rw"><span>Biens (valeur retenue)</span><span class="num">'+fmt(E.valBiens)+'</span></div><div class="rw"><b>Patrimoine total</b><span class="num">'+fmt(E.patrimoine)+'</span></div>':'')+'<div class="rw"><span>Dépenses à prévoir</span><span class="num">'+fmt(E.engTot)+'</span></div></div><h2 style="margin-top:16px">Fiches des membres</h2><div class="grid">'+S.membres.map(b=>memCard(b,asOf,false)).join('')+'</div>'+blocsSuivi(asOf)+listeEcritures()+'<footer class="pied">AJLEC · '+fd(asOf)+' · '+code+'</footer></main><script type="application/json" id="ajlec-donnees">'+bloc+'<\/script></body></html>'}
+/* ======================= Signature et vérification des fichiers ======================= */
+/* SHA-256 synchrone : le partage sur iPhone doit rester dans le geste de l'utilisateur. */
+function sha256(s){
+ const K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+ const o8=new TextEncoder().encode(s),l=o8.length,n=((l+8)>>6)+1,w=new Uint32Array(n*16),m=new Uint32Array(64);
+ for(let i=0;i<l;i++)w[i>>2]|=o8[i]<<(24-8*(i%4));
+ w[l>>2]|=0x80<<(24-8*(l%4));w[n*16-1]=(l*8)>>>0;w[n*16-2]=Math.floor(l/0x20000000);
+ const H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19],r=(x,k)=>(x>>>k)|(x<<(32-k));
+ for(let d0=0;d0<w.length;d0+=16){
+  for(let i=0;i<16;i++)m[i]=w[d0+i];
+  for(let i=16;i<64;i++){const s0=r(m[i-15],7)^r(m[i-15],18)^(m[i-15]>>>3),s1=r(m[i-2],17)^r(m[i-2],19)^(m[i-2]>>>10);m[i]=(m[i-16]+s0+m[i-7]+s1)|0}
+  let[a,b,c,d,e,f,g,h]=H;
+  for(let i=0;i<64;i++){const t1=(h+(r(e,6)^r(e,11)^r(e,25))+((e&f)^(~e&g))+K[i]+m[i])|0,t2=((r(a,2)^r(a,13)^r(a,22))+((a&b)^(a&c)^(b&c)))|0;h=g;g=f;f=e;e=(d+t1)|0;d=c;c=b;b=a;a=(t1+t2)|0}
+  [a,b,c,d,e,f,g,h].forEach((v,i)=>{H[i]=(H[i]+v)|0})}
+ return H.map(v=>(v>>>0).toString(16).padStart(8,'0')).join('')}
+function codeDe(au,d){const p=Object.assign({},d.params);delete p.dateEtat;
+ const h=sha256(JSON.stringify([au,d.ouverture,p,d.bareme,d.membres,d.journal]));return (h.slice(0,4)+'-'+h.slice(4,8)).toUpperCase()}
+function donneesFichier(asOf){const s=JSON.parse(JSON.stringify(S));delete s.test;s.todo=[];s.lastBackup=null;s.lecture=true;s.lectureAu=asOf;s.lectureLe=new Date().toISOString();return s}
+function ligneEcriture(e,i,barre,extra){
+ const d=desc(e),p=d.p?pNom(d.p):'',de=e.t==='transfert'?fmt(e.montant):d.de;
+ return '<div class="ecr'+(barre?' barre':'')+'"><div><div class="mu">n° '+(i+1)+' · '+esc(fd(e.date))+(p?' · '+esc(p):'')+'</div><div class="l">'+esc(d.ti)+'</div>'+(de?'<div class="mu">'+esc(de)+'</div>':'')+'</div><div class="num '+(d.mt<0?'neg':d.mt>0?'pos':'')+'">'+(d.mt?(d.mt>0?'+':'')+fmt(d.mt):'')+'</div>'+(extra||'')+'</div>'}
+function listeEcritures(){const c=cancelledSet();
+ return '<div class="card bloc"><h2>Écritures ('+S.journal.length+')</h2><p class="mu">La plus récemment saisie en premier. Une ligne barrée a été annulée : elle reste visible.</p>'+
+ (S.journal.map((e,i)=>ligneEcriture(e,i,c.has(e.id))).reverse().join('')||'<p class="mu">Aucune écriture.</p>')+'</div>'}
+
+let VF={a:null,b:null,k:'b',releves:{},pointes:{},obs:''};
+/* Calcule sur les données d'un fichier sans jamais toucher à celles de l'appareil. */
+function avecDonnees(d,fn){const garde=S;S=JSON.parse(JSON.stringify(d));try{return fn()}finally{S=garde}}
+function lireSituation(txt,nom){
+ const lu=x=>new DOMParser().parseFromString(x,'text/html');
+ const doc=lu(txt),el=doc.getElementById('ajlec-donnees');
+ if(!el)return{err:/Situation AJLEC/.test(doc.title)?'Ce fichier ne contient pas de données à comparer : il a été produit avant la mise à jour, ou il est incomplet.':'Ce n’est pas un fichier de situation AJLEC.'};
+ try{
+  const j=JSON.parse(el.textContent);if(!donneesValides(j.donnees)||typeof j.au!=='string')throw 0;
+  const code=codeDe(j.au,j.donnees),pied=(doc.querySelector('.pied')||{}).textContent||'',alertes=[];
+  if(code!==j.code||pied.indexOf(code)<0)alertes.push('la référence en bas de page ne correspond pas aux données (fichier retouché).');
+  else if(j.app===VERSION){const attendu=avecDonnees(j.donnees,()=>situationHTML(j.au));
+   if(lu(attendu).querySelector('main').textContent!==(doc.querySelector('main')||{}).textContent)alertes.push('le texte affiché ne correspond pas aux données (fichier retouché).')}
+  avecDonnees(j.donnees,()=>{soldes(j.au);S.journal.forEach(desc)});
+  return{nom,au:j.au,code,d:j.donnees,alertes}
+ }catch(e){return{err:'Fichier illisible ou abîmé.'}}}
+const VF_LIB={cotisation:'Cotisation mensuelle',penalite:'Pénalité de retard',taux:'Taux d’intérêt mensuel',collation:'Collation par membre',duree:'Durée par défaut d’un crédit',reserve:'Réserve minimale',debutSuivi:'Premier mois de suivi'};
+function vfVal(k,v){if(v===undefined)return '—';if(k==='taux'||k==='reserve')return +(v*100).toFixed(2)+' %';if(['cotisation','penalite','collation','om','courant','epargne'].includes(k))return fmt(v);if(k==='date')return fd(String(v));return String(v)}
+function comparer(a,b){
+ const r={modifiees:[],disparues:[],nouvelles:[],ouverture:[],reglages:[],doublons:false};
+ const B=b.d,idx=new Map();B.journal.forEach((e,i)=>idx.set(e.id,{e,i}));
+ r.doublons=idx.size!==B.journal.length;
+ if(!a){B.journal.forEach((e,i)=>r.nouvelles.push({e,i,notes:[]}));return r}
+ const A=a.d,anciens=new Set(A.journal.map(e=>e.id));
+ A.journal.forEach((e,i)=>{const x=idx.get(e.id);if(!x)r.disparues.push({e,i});else if(JSON.stringify(x.e)!==JSON.stringify(e))r.modifiees.push({avant:e,i,apres:x.e,j:x.i})});
+ B.journal.forEach((e,i)=>{if(anciens.has(e.id))return;const notes=[];
+  if(String(e.date)<a.au)notes.push('Datée d’avant l’ancien fichier : saisie tardive');
+  if(e.t==='reglage')notes.push('Réglage modifié par décision');if(e.t==='bien_valeur')notes.push('Valeur d’un bien réévaluée');
+  if(e.t==='annulation'&&anciens.has(e.cible))notes.push('Annule la ligne n° '+(A.journal.findIndex(x=>x.id===e.cible)+1)+', déjà présente dans l’ancien fichier');
+  r.nouvelles.push({e,i,notes})});
+ ['date','om','courant','epargne'].forEach(k=>{if(A.ouverture[k]!==B.ouverture[k])r.ouverture.push([k==='date'?'Date d’ouverture':'Solde d’ouverture, '+pNom(k),vfVal(k,A.ouverture[k]),vfVal(k,B.ouverture[k])])});
+ new Set([...Object.keys(A.params),...Object.keys(B.params)]).forEach(k=>{if(k!=='dateEtat'&&A.params[k]!==B.params[k])r.reglages.push([VF_LIB[k]||k,vfVal(k,A.params[k]),vfVal(k,B.params[k])])});
+ const parId=(la,lb,voir)=>new Set([...la,...lb].map(x=>x.id)).forEach(id=>{const x=la.find(y=>y.id===id),y=lb.find(z=>z.id===id);if(JSON.stringify(x)!==JSON.stringify(y))r.reglages.push(voir(x,y))});
+ parId(A.bareme,B.bareme,(x,y)=>['Barème, '+(x||y).motif,x?fmt(x.montant):'—',y?fmt(y.montant):'—']);
+ parId(A.membres,B.membres,(x,y)=>['Nom d’un membre',x?x.nom:'—',y?y.nom:'—']);
+ return r}
+function vfAnalyse(){
+ const a=VF.a&&!VF.a.err?VF.a:null,b=VF.b&&!VF.b.err?VF.b:null;if(!b)return null;
+ const r=comparer(a,b),alertes=[];
+ if(a)a.alertes.forEach(x=>alertes.push('Ancien fichier : '+x));b.alertes.forEach(x=>alertes.push('Nouveau fichier : '+x));
+ const pl=(n,u,p)=>n+' '+(n>1?p:u);
+ const graves=alertes.slice();
+ if(r.modifiees.length)graves.push(pl(r.modifiees.length,'ancienne ligne modifiée','anciennes lignes modifiées'));
+ if(r.disparues.length)graves.push(pl(r.disparues.length,'ancienne ligne disparue','anciennes lignes disparues'));
+ if(r.ouverture.length)graves.push('soldes d’ouverture modifiés');
+ if(r.doublons)graves.push('deux lignes portent le même numéro interne');
+ const voir=[];
+ if(r.reglages.length)voir.push(pl(r.reglages.length,'réglage modifié','réglages modifiés')+' (demander la décision)');
+ const nv=r.nouvelles.filter(x=>x.notes.length).length;if(nv)voir.push(pl(nv,'nouvelle ligne à examiner','nouvelles lignes à examiner'));
+ const inverses=!!(a&&b.au<a.au),identiques=!!(a&&a.code===b.code);
+ const canc=new Set(b.d.journal.filter(e=>e.t==='annulation').map(e=>e.cible));
+ r.nouvelles.forEach(x=>{x.barre=canc.has(x.e.id);x.mouvement=!x.barre&&cashFx(x.e).some(([,m])=>m)});
+ r.nouvelles.sort((x,y)=>String(x.e.date).localeCompare(String(y.e.date))||x.i-y.i);
+ return{a,b,r,graves,voir,inverses,identiques,soldes:avecDonnees(b.d,()=>soldes(b.au))}}
+const vfNombre=v=>{const t=String(v==null?'':v).replace(/[^\d-]/g,'');return t===''||t==='-'?null:Number(t)};
+function vfEcart(p,calc){const n=vfNombre(VF.releves[p]);if(n===null)return '';const d=n-calc;return d?'<span class="chip er">écart '+(d>0?'+':'')+fmt(d)+'</span>':'<span class="chip ok">conforme</span>'}
+function vfCompte(X){const m=X.r.nouvelles.filter(x=>x.mouvement),ok=m.filter(x=>VF.pointes[x.e.id]).length;return ok+' sur '+m.length+(m.length>1?' mouvements retrouvés':' mouvement retrouvé')}
+function vfResultat(X){
+ const{a,b,r,graves,voir}=X,li=l=>'<ul>'+l.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>';
+ let h='';
+ if(X.inverses)h+='<div class="vf-v wa"><b>Les fichiers semblent inversés</b>L’ancien porte une date plus récente que le nouveau.</div>';
+ if(graves.length)h+='<div class="vf-v er" role="status"><b>⚠ Anomalie</b>'+li(graves.concat(voir))+'</div>';
+ else if(!a)h+='<div class="vf-v wa" role="status"><b>Premier contrôle</b>Fichier intact. Sans ancien fichier, le passé n’est pas comparé.</div>';
+ else if(voir.length)h+='<div class="vf-v wa" role="status"><b>Anciennes lignes intactes, points à examiner</b>'+li(voir)+'</div>';
+ else h+='<div class="vf-v ok" role="status"><b>✅ Rien n’a été modifié dans le passé</b>'+(X.identiques?'Les deux fichiers sont identiques.':a.d.journal.length+' anciennes écritures identiques, '+r.nouvelles.length+' nouvelles.')+'</div>';
+ if(r.modifiees.length)h+='<div class="card"><h2>Lignes modifiées</h2>'+r.modifiees.map(m=>'<p class="mu vf-t">Avant</p>'+avecDonnees(a.d,()=>ligneEcriture(m.avant,m.i))+'<p class="mu vf-t">Maintenant</p>'+avecDonnees(b.d,()=>ligneEcriture(m.apres,m.j))).join('')+'</div>';
+ if(r.disparues.length)h+='<div class="card"><h2>Lignes disparues</h2>'+avecDonnees(a.d,()=>r.disparues.map(x=>ligneEcriture(x.e,x.i)).join(''))+'</div>';
+ const regl=r.ouverture.concat(r.reglages);
+ if(regl.length)h+='<div class="card"><h2>Réglages modifiés</h2>'+regl.map(([k,x,y])=>'<div class="rw"><span>'+esc(k)+'</span><span class="num vf-w">'+esc(x)+' → '+esc(y)+'</span></div>').join('')+'</div>';
+ h+='<div class="card"><h2>'+(a?'Nouvelles écritures':'Écritures')+' ('+r.nouvelles.length+')</h2>'+(r.nouvelles.length?'<p class="mu">Par date. Cochez les mouvements retrouvés sur les relevés.</p><p><b id="vfCompte">'+vfCompte(X)+'</b></p>':'<p class="mu">Aucune nouvelle écriture.</p>')+
+  avecDonnees(b.d,()=>r.nouvelles.map(x=>ligneEcriture(x.e,x.i,x.barre,x.notes.map(n=>'<div class="vf-n">⚠ '+esc(n)+'</div>').join('')+(x.mouvement?'<label class="vf-p"><input type="checkbox" data-vfp="'+esc(x.e.id)+'"'+(VF.pointes[x.e.id]?' checked':'')+'> Retrouvé sur le relevé</label>':''))).join(''))+'</div>';
+ h+='<div class="card"><h2>Soldes des relevés au '+esc(fd(b.au))+'</h2><p class="mu">Saisissez les soldes lus sur les relevés pris en agence.</p><div class="vf-s">'+POCHES.map(p=>'<div class="f"><label for="vfr-'+p.id+'">'+p.nom+'<br><small>Selon le fichier : '+fmt(X.soldes[p.id])+'</small></label><input id="vfr-'+p.id+'" data-vfr="'+p.id+'" type="text" inputmode="numeric" autocomplete="off" value="'+esc(VF.releves[p.id]||'')+'"><div id="vfe-'+p.id+'">'+vfEcart(p.id,X.soldes[p.id])+'</div></div>').join('')+'</div>'+
+  '<div class="f"><label for="vfo">Observations (facultatif)</label><textarea id="vfo" data-vfo="1" rows="3">'+esc(VF.obs)+'</textarea></div><div class="btns"><button class="btn pri" data-act="vfCopier">Copier le compte rendu</button></div></div>';
+ return h}
+function vfRapport(){
+ const X=vfAnalyse();if(!X)return '';const{a,b,r,graves,voir}=X;
+ const L=['*Vérification des comptes AJLEC*','Faite le '+fd(todayISO()),'Fichier du '+fd(b.au)+', réf. '+b.code,a?'Comparé au fichier du '+fd(a.au)+', réf. '+a.code:'Premier contrôle (sans ancien fichier)',''];
+ if(graves.length){L.push('⚠ *Anomalie*');graves.forEach(x=>L.push('• '+x))}
+ else L.push(a?'✅ Anciennes écritures inchangées':'Fichier intact');
+ if(r.modifiees.length)L.push('Lignes modifiées : n° '+r.modifiees.map(x=>x.i+1).join(', '));
+ if(r.disparues.length)L.push('Lignes disparues : n° '+r.disparues.map(x=>x.i+1).join(', '));
+ r.ouverture.concat(r.reglages).forEach(([k,x,y])=>L.push('• '+k+' : '+x+' → '+y));
+ if(voir.length){L.push('À examiner :');voir.forEach(x=>L.push('• '+x))}
+ if(a)L.push('Nouvelles écritures : '+r.nouvelles.length);
+ avecDonnees(b.d,()=>{r.nouvelles.filter(x=>x.notes.length).forEach(x=>L.push('  n° '+(x.i+1)+' : '+x.notes.join(' ; ')));
+  const m=r.nouvelles.filter(x=>x.mouvement);
+  if(m.some(x=>VF.pointes[x.e.id])){L.push('Relevés : '+vfCompte(X));m.filter(x=>!VF.pointes[x.e.id]).forEach(x=>{const d=desc(x.e);L.push('  non retrouvé : n° '+(x.i+1)+', '+fd(x.e.date)+', '+d.ti+', '+fmt(d.mt||x.e.montant))})}});
+ if(POCHES.some(p=>vfNombre(VF.releves[p.id])!==null)){L.push('','Soldes au '+fd(b.au)+' (relevé / fichier)');
+  POCHES.forEach(p=>{const n=vfNombre(VF.releves[p.id]),c=X.soldes[p.id];L.push('• '+p.nom+' : '+(n===null?'non saisi':fmt(n)+' / '+fmt(c)+(n===c?' ✅':' ⚠ écart '+(n>c?'+':'')+fmt(n-c))))})}
+ if(VF.obs.trim())L.push('','Observations : '+VF.obs.trim());
+ return L.join('\n')}
+/* La saisie du vérificateur est gardée sur son appareil, rattachée à la référence du nouveau fichier. */
+const VFKEY='ajlec_verif_v1';
+function vfMemoire(){try{return JSON.parse(localStorage.getItem(VFKEY))||{}}catch(e){return{}}}
+function vfEcrire(garder){const b=VF.b&&!VF.b.err?VF.b:null;if(!b)return;
+ try{const m=vfMemoire();delete m[b.code];if(garder)m[b.code]={releves:VF.releves,pointes:VF.pointes,obs:VF.obs};
+  const k=Object.keys(m);k.slice(0,Math.max(0,k.length-6)).forEach(x=>delete m[x]);localStorage.setItem(VFKEY,JSON.stringify(m))}catch(e){}}
+function vfCharger(k,txt,nom){VF[k]=lireSituation(txt,nom||'');
+ const b=VF.b&&!VF.b.err?VF.b:null,g=(b&&vfMemoire()[b.code])||{};
+ VF.releves=Object.assign({},g.releves);VF.pointes=Object.assign({},g.pointes);VF.obs=String(g.obs||'');render()}
+function renderVerif(){
+ $('#nav').innerHTML='';document.body.classList.remove('lecture');document.body.classList.add('vf');
+ const carte=(k,t,aide)=>{const f=VF[k];return '<div class="card"><h2>'+t+'</h2><p class="mu">'+aide+'</p>'+(f?(f.err?'<div class="vf-v er">'+esc(f.err)+'</div>':'<div class="rw"><span>Situation au <b>'+esc(fd(f.au))+'</b><br><small class="vf-w">'+esc(f.nom)+'</small></span><span class="num">'+esc(f.code)+'</span></div>'):'')+'<div class="btns"><button class="btn'+(f&&!f.err?'':' pri')+'" data-act="vfChoisir" data-k="'+k+'">'+(f?'Choisir un autre fichier':'Choisir le fichier')+'</button></div></div>'};
+ const X=vfAnalyse();
+ $('#app').innerHTML='<header class="top"><h1>Vérification</h1></header>'+carte('a','1. Ancien fichier','Le dernier fichier déjà vérifié. Premier contrôle : laissez vide.')+carte('b','2. Nouveau fichier','Le fichier à vérifier, envoyé par le trésorier.')+(X?vfResultat(X):'')+
+  '<div class="btns">'+(VF.a||VF.b?'<button class="btn" data-act="vfVider">Tout effacer</button>':'')+'<button class="btn" data-act="vfRetour">Ouvrir l’application</button></div>'}
+document.addEventListener('change',e=>{const t=e.target;
+ if(t.id==='vfFile'){const f=t.files&&t.files[0];if(f)f.text().then(x=>vfCharger(VF.k,x,f.name),()=>toast('Lecture du fichier impossible'));return}
+ if(t.dataset.vfp){VF.pointes[t.dataset.vfp]=t.checked;vfEcrire(true);const X=vfAnalyse();if(X)$('#vfCompte').textContent=vfCompte(X)}});
+document.addEventListener('input',e=>{const t=e.target;
+ if(t.dataset.vfr){VF.releves[t.dataset.vfr]=t.value;vfEcrire(true);const X=vfAnalyse();if(X)$('#vfe-'+t.dataset.vfr).innerHTML=vfEcart(t.dataset.vfr,X.soldes[t.dataset.vfr])}
+ if(t.dataset.vfo){VF.obs=t.value;vfEcrire(true)}});
+window.addEventListener('hashchange',()=>{render();scrollTo(0,0)});
+
 const ACT={
- tab:d=>{U.tab=d.tab;U.membre=null;U.credit=null;U.plus=null;render();scrollTo(0,0)},
+ vfChoisir:d=>{VF.k=d.k;const i=$('#vfFile');i.value='';i.click()},
+ vfCopier:()=>copyText(vfRapport(),'Compte rendu copié'),
+ vfVider:()=>{vfEcrire(false);VF={a:null,b:null,k:'b',releves:{},pointes:{},obs:''};render();scrollTo(0,0)},
+ vfRetour:()=>{history.replaceState(null,'',location.pathname+location.search);render();scrollTo(0,0)},
+ invest:d=>{U.tab='credits';U.invest=d.id;U.credit=null;U.membre=null;render();scrollTo(0,0)},
+ bien:d=>{U.tab='plus';U.plus='biens';U.bien=d.id;render();scrollTo(0,0)},
+ bienRetour:()=>{U.bien=null;render();scrollTo(0,0)},
+ saut:d=>{const x=$('#sec-'+d.cible);if(x)x.scrollIntoView({behavior:'smooth',block:'start'})},
+ aller:d=>{const v=d.vers;Object.assign(U,{membre:null,credit:null,invest:null,bien:null,plus:null});
+  if(v==='membres')U.tab='membres';else if(v==='credits'||v==='invest')U.tab='credits';else{U.tab='plus';U.plus=v}
+  render();scrollTo(0,0);if(v==='invest'){const x=$('#sec-invest');if(x)x.scrollIntoView({block:'start'})}},
+ tab:d=>{U.tab=d.tab;U.invest=null;U.bien=null;U.membre=null;U.credit=null;U.plus=null;render();scrollTo(0,0)},
  membre:d=>{U.membre=d.id;render();scrollTo(0,0)},
  credit:d=>{U.tab='credits';U.credit=d.id;render();scrollTo(0,0)},
- plus:d=>{U.plus=d.p;render();scrollTo(0,0)},
- back:()=>{if(U.tab==='membres')U.membre=null;else if(U.tab==='credits')U.credit=null;else U.plus=null;render();scrollTo(0,0)},
+ plus:d=>{U.plus=d.p;U.bien=null;render();scrollTo(0,0)},
+ back:()=>{if(U.tab==='membres')U.membre=null;else if(U.tab==='credits'){U.credit=null;U.invest=null}else U.plus=null;render();scrollTo(0,0)},
  menu:()=>openMenu(),
- form:d=>{openForm(d.type,d.credit?{creditId:d.credit}:{})},
+ form:d=>{openForm(d.type,d.credit?{creditId:d.credit}:d.inv?{invId:d.inv}:d.bien?{bienId:d.bien}:d.cle?{cle:d.cle}:{})},
  closeSheet:()=>closeSheet(),
  saveSheet:()=>{if(!SH)return;const v=readVals();Object.keys(SH.vals).forEach(k=>{if(!(k in v))v[k]=SH.vals[k]});
   if(SH.def.dyn&&SH.vals.collationIds&&!('collationIds' in v))v.collationIds=SH.vals.collationIds;
@@ -830,7 +1389,7 @@ const ACT={
  situation:async()=>{const r=await deliver('Situation-AJLEC-'+U.asOf+'.html',situationHTML(U.asOf),'text/html');if(r!=='abort')toast('Fichier de situation prêt')},
  exportJSON:async()=>{const r=await deliver('Tresorerie-AJLEC-sauvegarde-'+todayISO()+'.json',JSON.stringify(S,null,1),'application/json');if(r!=='abort'){S.lastBackup=Date.now();save();render();toast('Sauvegarde prête')}},
  importJSON:()=>$('#imp').click(),
- wipe:()=>{if(confirm('Effacer TOUTES les données de cet appareil ? Faites d’abord une sauvegarde.')&&confirm('Dernière confirmation : cette action est définitive.')){S=null;try{localStorage.removeItem(KEY);localStorage.removeItem(STASH)}catch(e){}render()}},
+ wipe:()=>{if(confirm('Effacer TOUTES les données de cet appareil ? Faites d’abord une sauvegarde.')&&confirm('Dernière confirmation : cette action est définitive.')){S=null;try{localStorage.removeItem(KEY);localStorage.removeItem(STASH);localStorage.removeItem(VFKEY)}catch(e){}render()}},
  startDemo:()=>{S=demo();save();U.asOf=defaultAsOf();U.tab='etat';render()},
  demoFromSave:()=>{
   if(S.demo){toast('Vous êtes déjà dans la démonstration');return}
@@ -868,9 +1427,6 @@ document.addEventListener('change',e=>{
  if(t.id==='asof'){U.asOf=t.value||defaultAsOf();render();return}
  if(t.id==='jall'){U.jf.all=t.checked;render();return}
  if(S&&S.lecture&&(t.dataset.p||t.dataset.o||t.dataset.b||t.dataset.m||t.dataset.ti||t.dataset.tnote||t.dataset.tavis))return;
- if(t.dataset.p){const k=t.dataset.p;let v=t.value;if(k==='taux'||k==='reserve')v=Number(v)/100;else if(k!=='debutSuivi')v=Number(v);S.params[k]=v;save();toast('Paramètre enregistré')}
- if(t.dataset.o){const k=t.dataset.o;S.ouverture[k]=k==='date'?t.value:Number(t.value);save();toast('Ouverture enregistrée')}
- if(t.dataset.b){const b=S.bareme.find(x=>x.id===t.dataset.b);b.montant=Number(t.value);save();toast('Barème enregistré')}
  if(t.dataset.m){const m=S.membres.find(x=>x.id===t.dataset.m);m.nom=t.value;save();toast('Nom enregistré')}
  if(t.dataset.ti){S.test=S.test||{items:{},note:'',avis:''};S.test.items[t.dataset.ti]=t.checked;save();render()}
  if(t.dataset.tnote){S.test=S.test||{items:{},note:'',avis:''};S.test.note=t.value;save()}
