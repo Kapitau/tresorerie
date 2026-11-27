@@ -42,7 +42,7 @@ nav#nav button.add .pl{display:flex;align-items:center;justify-content:center;wi
 .ban .btn{margin:6px 0 0 0}
 .alert.todo{background:var(--pr2);color:var(--tx);border:1px solid var(--pr)}
 .ck{align-items:flex-start;padding:7px 0}
-body.lecture [data-act=memo],body.lecture [data-act=menu],body.lecture [data-act=form],body.lecture [data-act=corriger],body.lecture [data-act=annuler],body.lecture [data-act=payeng],body.lecture [data-act=ecart],body.lecture [data-act=wa],body.lecture [data-act=situation]{display:none!important}
+body.lecture [data-act=expliquer],body.lecture [data-act=memo],body.lecture [data-act=menu],body.lecture [data-act=form],body.lecture [data-act=corriger],body.lecture [data-act=annuler],body.lecture [data-act=payeng],body.lecture [data-act=ecart],body.lecture [data-act=rappelcot],body.lecture [data-act=situation]{display:none!important}
 .ban.lecture{background:var(--pr2);color:var(--tx);border:1px solid var(--pr)}
 .helpbtn{position:relative;display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;border:1.5px solid var(--pr);background:var(--card);color:var(--pr);font:inherit;font-size:18px;font-weight:700;margin-left:10px;vertical-align:middle;cursor:pointer;padding:0}
 .helpbtn::after{content:'';position:absolute;inset:-6px}
@@ -150,6 +150,31 @@ small.vf-w{text-align:left}
 .plus-f{margin-bottom:12px}
 .plus-f summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600;color:var(--pr)}
 #f>.plus-f{grid-column:1/-1}
+/* Écart constaté au moment d'enregistrer un relevé */
+.titre{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.pastille{min-height:44px;padding:0 12px;border-radius:999px;border:0;background:#b45309;color:#fff;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.pc.touche{border:2px solid #b45309;border-left-width:5px;background:var(--wabg)}
+.pc.touche small{display:block;color:var(--wa);font-weight:700}
+.rappel{margin:20px 0 0;padding:14px;border:2px solid var(--pr);border-radius:12px;background:var(--pr2);color:var(--tx);text-align:center;font-weight:700}
+.annonce .phrase{font-size:19px;line-height:1.4;font-weight:700;text-align:center;margin:2px 0 12px}
+.annonce .hintbox{margin-top:10px}
+@media (max-height:520px){.annonce .phrase{font-size:16px;margin:0 0 4px}.annonce .sheetbody{padding-top:8px;padding-bottom:8px}.annonce .hintbox{margin-top:4px}}
+.chip.dep{background:#991b1b;color:#fff}
+.rapbtn{display:block;width:100%;max-width:420px;min-height:48px;margin-top:8px}
+.rapfait{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.mrow.echm{display:flex;flex-wrap:wrap;justify-content:space-between}.mrow.echm>span:first-child{flex:1 1 170px}.mrow.echm small{display:block;flex-basis:100%}.impayes .neg{grid-column:1/-1;display:block}
+.confirme{display:flex;flex-direction:column;gap:10px}
+.confirme h3{margin:0}
+.confirme .choix{display:flex;flex-direction:column;gap:10px}
+.confirme .btn{width:100%;min-height:48px}
+@media (max-height:520px){.confirme{gap:6px}.confirme .mrow{padding:4px 0}}
+.confirme ul{margin:4px 0}.confirme li{margin:2px 0}.confirme p,.confirme .hintbox{margin:0}
+@media (max-height:520px) and (min-width:600px){.confirme{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:14px;align-items:start}.confirme h3,.confirme .choix{grid-column:1/-1}.confirme .choix{flex-direction:row}.confirme .choix .btn{flex:1 1 0;min-width:0}}
+/* petits téléphones en paysage : raccourcis de l'écran État sur trois colonnes, « Investissements » restait coupé */
+@media (min-width:600px) and (max-width:759px){.acces{display:flex;flex-wrap:wrap}.acces .btn{flex:1 0 auto;padding:0 8px}}
+@media (min-width:600px){.grid3{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.grid3 .pc{flex-wrap:wrap;row-gap:2px}
+@media (max-height:520px) and (orientation:landscape){.hero{padding:10px 14px}.hero .big{font-size:24px;line-height:1.25}.hero .bar{margin-top:4px;height:8px}.titre .pastille{margin:-6px 0}.grid3 .pc{padding:8px 10px}}
 /* Saisie par catégories : la fenêtre garde la même taille d'un onglet à l'autre */
 .onglets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:12px}
 .onglets .btn{min-height:52px;padding:4px;font-size:14px;line-height:1.2;white-space:normal}
@@ -175,11 +200,13 @@ small.vf-w{text-align:left}
 'use strict';
 /* ======================= Utilitaires ======================= */
 const KEY='ajlec_treso_v1';
-const VERSION='1.4.0';
-const BLOQUE_LECTURE=['onglet','memo','motifAjouter','motifRetirer','menu','form','corriger','annuler','payeng','ecart','exportJSON','startDemo','demoFromSave','quitDemo','sendTest','todoDone','wa','situation','copyBackup','copyLecture'];
+const VERSION='1.4.1';
+const BLOQUE_LECTURE=['expliquer','ecartRevoir','ecartExpliquer','ecartPlusTard','onglet','memo','motifAjouter','motifRetirer','menu','form','corriger','annuler','payeng','ecart','exportJSON','startDemo','demoFromSave','quitDemo','sendTest','todoDone','situation','produire','rappelcot','copyBackup','copyLecture'];
 const STASH='ajlec_treso_v1_reel';
 function hasStash(){try{return !!localStorage.getItem(STASH)}catch(e){return false}}
 const POCHES=[{id:'om',nom:'Orange Money'},{id:'courant',nom:'Compte courant'},{id:'epargne',nom:'Compte épargne'}];
+const enComptes=s=>String(s||'').replace('date et poche à vérifier','date et compte à vérifier').replace('la date et la poche réelles','la date et le compte réels');
+const duCompte=id=>{const n=pNom(id);return n.startsWith('Compte ')?'du c'+n.slice(1):'du compte '+n};
 const pNom=id=>(POCHES.find(p=>p.id===id)||{nom:id||''}).nom;
 const p2=n=>String(n).padStart(2,'0');
 const sepM=n=>Math.abs(Math.round(n||0)).toString().replace(/\B(?=(\d{3})+(?!\d))/g,'.');
@@ -336,7 +363,8 @@ function descBase(e){const m=memNom(e.membre);switch(e.t){
  case'transfert':return{ic:'🔄',ti:'Transfert '+pNom(e.de)+' → '+pNom(e.vers),de:'',mt:0};
  case'collation_ag':return{ic:'🍽️',ti:'Collation AG — hôte '+memNom(e.hote),de:e.debiteurs.map(memNom).join(', ')+' : '+fmt(e.montant)+' chacun dû',mt:0};
  case'collation_payee':return{ic:'🍽️',ti:'Collation payée en espèces',de:memNom((e.cible||'').split(':')[1]),mt:0};
- case'releve':return{ic:'🏛️',ti:'Relevé — '+pNom(e.poche),de:'solde réel '+fmt(e.soldeReel)+(e.reference?' · réf. '+e.reference:'')+(e.explication?' · écart '+(e.ecart>0?'+':'')+fmt(e.ecart)+' : '+e.explication:''),mt:0};
+ case'releve':return{ic:'🏛️',ti:'Relevé — '+pNom(e.poche),de:'solde réel '+fmt(e.soldeReel)+(e.reference?' · réf. '+e.reference:'')+(e.ecart?' · écart '+signe(e.ecart)+(explicationDe(e)?' : '+explicationDe(e):ecartActuel(e)?' à expliquer':' · résolu par des saisies'):''),mt:0};
+ case'releve_explication':{const r=S.journal.find(x=>x.id===e.cible)||{poche:'om',date:e.date};return{ic:'💬',ti:'Écart expliqué — '+pNom(r.poche),de:'relevé du '+fd(r.date)+' : '+e.explication,mt:0}}
  case'annulation':{const c=S.journal.find(x=>x.id===e.cible);return{ic:'↩',ti:'Annulation'+(c?' : '+desc(c).ti:''),de:e.motif||'',mt:0}}
  case'reglage':return{ic:'⚙️',ti:'Décision — '+reglNom(e.cle),de:reglTxt(e.cle,e.ancien)+' → '+reglTxt(e.cle,e.valeur)+' · à partir du '+fd(e.date)+(e.motif?' · '+e.motif:'')+' · décision : '+e.refAG,mt:0};
  case'bien':case'bien_paiement':case'bien_attente':case'bien_reprise':case'bien_acquis':case'bien_valeur':case'bien_revente':case'bien_encaissement':case'bien_abandon':return descBien(e);
@@ -346,59 +374,6 @@ function descBase(e){const m=memNom(e.membre);switch(e.t){
  case'invest_avenant':return{ic:'📝',ti:(estSpecial(e.invId)?'Avenant au crédit spécial — ':'Avenant — ')+nomPorteur(e),de:(estSpecial(e.invId)?'intérêts ':'bénéfice ')+fmt(e.benefice)+' · '+e.echeancier.length+' échéances · '+e.motif+' · décision : '+e.refAG,mt:0};
  case'invest_abandon':return{ic:'🕊️',ti:(estSpecial(e.invId)?'Abandon sur crédit spécial — ':'Abandon d’investissement — ')+nomPorteur(e),de:fmt(e.montant)+' · '+e.motif+' · décision : '+e.refAG,mt:0};
  default:return{ic:'•',ti:e.t,de:'',mt:0}}}
-
-/* ======================= Message WhatsApp ======================= */
-const F=n=>sepM(n)+'F';
-const K=n=>(Math.round(n/100)/10)+'k';
-function waText(asOf){
- const E=etat(asOf),P=S.params,cm=curMonth(asOf),L=[];
- L.push('*ÉTAT FINANCIER AJLEC — au '+fd(asOf)+'*','');
- L.push('*Solde initial ('+fd(S.ouverture.date)+') :* '+F(E.initial),'');
- L.push('*Cotisations de '+mLabel(cm.key)+' (délai '+fd(cm.deadline).slice(0,5)+') :*');
- let pend=0;
- S.membres.forEach(b=>{const st=memStat(b.id,asOf),x=st.months.find(y=>y.key===cm.key),nx=st.months.find(y=>y.j===x.j+1);
-  const ic=x.st==='ok'?(nx&&nx.nowCum>=nx.req?'✅✅':'✅'):x.st==='retard_paye'?'✅ (en retard)':x.st==='impaye'?'❌':'⏳';
-  L.push(ic+' '+b.nom+' '+K(regl('cotisation',cm.deadline)));pend+=st.pending});
- L.push('Total en attente : '+K(pend),'');
- const rem=live(asOf).filter(e=>e.date>=S.ouverture.date&&(e.t==='remboursement'||e.t==='remboursement_report'));
- L.push('*Remboursements de crédit :*');
- const remS=live(asOf).filter(e=>e.date>=S.ouverture.date&&e.t==='invest_paiement'&&estSpecial(e.invId));
- if(!rem.length&&!remS.length)L.push('Aucun');
- remS.forEach(e=>L.push(nomPorteur(e)+' : '+F(e.montant)+' (crédit spécial) — '+fd(e.date).slice(0,5)));
- rem.forEach(e=>{const t=e.t==='remboursement'?(e.capital||0)+(e.interets||0)+(e.sanctions||0):e.montant;
-  L.push(memNom(e.membre)+' : '+F(t)+(e.t==='remboursement'?' (capital '+F(e.capital)+', intérêts '+F(e.interets)+(e.sanctions?', sanctions '+F(e.sanctions):'')+')':' (non ventilé)')+' — '+fd(e.date).slice(0,5))});
- L.push('','*Crédits en cours :*');
- S.membres.forEach(b=>{const cs=E.ouverts.filter(c=>c.membre===b.id);
-  const sp=E.spec.filter(i=>i.membre===b.id);
-  if(!cs.length&&!sp.length){L.push('🟢 '+b.nom+' : 0F');return}
-  sp.forEach(i=>{L.push((i.retard?'🟠':'🟢')+' *'+b.nom+'* (crédit spécial) :','Capital restant : '+F(i.capital),'Intérêts restants : '+F(i.benRestant));if(i.prochaine)L.push('Prochaine échéance : '+fd(i.prochaine.date)+' ('+F(i.prochaine.montant-i.prochaine.paye)+')');L.push('Total : *'+F(i.reste)+'*')});
-  cs.forEach(c=>{L.push(c.icon+' *'+b.nom+'* :','Capital prêt : '+F(c.capital),'Intérêt cumulé : '+F(c.intDu));
-   if(c.capital>0)L.push('Échéance intérêt '+Math.round(c.taux*1000)/10+'% : '+fd(c.prochaine)+' (+'+F(Math.round(c.capital*c.taux))+' si pas de remboursement avant)');
-   L.push('Échéance crédit : '+fd(c.echeanceFinale),'Total : *'+F(c.capital+c.intDu)+'*')})});
- L.push('','*Total crédit :* '+F(E.creances),'');
- if(E.inv.length){L.push('*Investissements en cours :*');
-  E.inv.forEach(i=>{L.push((i.retard?'🟠':'🟢')+' *'+i.porteur+'* — '+i.projet,'Reçu : '+F(i.recu)+' sur '+F(i.total),'Reste : *'+F(i.reste)+'* (capital '+F(i.capital)+', bénéfice '+F(i.benRestant)+')');
-   if(i.tranches)L.push('Versé : '+F(i.verse)+' sur '+F(i.capital0));if(i.retard)L.push('En retard : '+F(i.retard));if(i.prochaine)L.push('Prochaine échéance : '+fd(i.prochaine.date)+' ('+F(i.prochaine.montant-i.prochaine.paye)+')')});
-  L.push('','*Total investissements :* '+F(E.invest),'')}
- const enc=live(asOf).filter(e=>e.date>=S.ouverture.date&&e.t==='invest_paiement'&&!estSpecial(e.invId));
- if(enc.length){L.push('*Paiements d’investissement :*');enc.forEach(e=>L.push(nomPorteur(e)+' : '+F(e.montant)+' — '+fd(e.date).slice(0,5)));L.push('')}
- const am=sanctions(asOf).filter(i=>i.statut==='due'||i.statut==='partielle');
- if(am.length){L.push('*Amendes à payer :*');S.membres.forEach(b=>{const t=am.filter(i=>i.membre===b.id).reduce((s,i)=>s+i.montant-i.paye,0);if(t)L.push(b.nom+' : '+F(t))});L.push('')}
- const dep=live(asOf).filter(e=>e.date>=S.ouverture.date&&e.t==='depense');
- L.push('*Dépenses :*');
- if(!dep.length)L.push('Frais bancaires : à saisir au prochain relevé');
- dep.forEach(e=>L.push(e.libelle+' : '+F(e.montant)));
- L.push('','*Solde final net :* *'+F(E.net)+'*');
- POCHES.forEach(p=>L.push('• '+p.nom+' : '+F(E.sd[p.id])));
- L.push('(sous réserve des frais de banque)','');
- L.push('*⚠️ Dépenses à prévoir*');
- if(!E.eng.length)L.push('Aucune');
- E.eng.forEach(e=>L.push('- '+F(e.montant)+' '+e.libelle));
- L.push('','*Solde à terme :* *'+F(E.aTerme)+'*');
- if(E.biens.length){L.push('','*Biens :*');E.biens.forEach(b=>L.push('• '+b.nom+' ('+SITUATIONS[b.situation][0].toLowerCase()+') : '+F(b.valeur)));L.push('*Patrimoine total :* *'+F(E.patrimoine)+'*')}
- if(E.aEstimer)L.push('('+E.aEstimer+' bien(s) sans valeur estimée, non compté(s))');
- L.push('*Taux de liquidité : '+Math.round(E.liq*100)+'%*');
- return L.join('\n')}
 
 /* ======================= Vues ======================= */
 const U={tab:'etat',asOf:defaultAsOf(),bien:null,invest:null,membre:null,credit:null,plus:null,jf:{q:'',all:false}};
@@ -432,7 +407,7 @@ function render(){
 const cotChip=x=>{
  if(x.st==='ok')return x.adv?'<span class="chip ok">✅✅ Payé + avance</span>':'<span class="chip ok">✅ Payé</span>';
  if(x.st==='retard_paye')return '<span class="chip wa">Payé en retard</span>';
- if(x.st==='attente')return '<span class="chip mu">À régler avant le '+fd(x.deadline).slice(0,5)+'</span>';
+ if(x.st==='attente')return '<span class="chip mu">Au plus tard le '+fd(x.deadline).slice(0,5)+'</span>';
  return '<span class="chip er">❌ Impayé — '+fmt(x.manque)+'</span>'};
 function monthsAdv(months){months.forEach((x,i)=>{const n=months[i+1];x.adv=!!(n&&n.nowCum>=n.req&&x.st==='ok')});return months}
 
@@ -452,42 +427,92 @@ function vEtat(){
  if(nk)al+='<div class="alert ok">📅 Prochaine date limite de cotisation : <b>'+fdl(nk.deadline)+'</b> ('+mLabel(nk.key)+').</div>';
  E.inv.forEach(i=>{if(i.retard)al+='<div class="alert">🟠 '+esc(i.porteur)+' ('+esc(i.projet)+') : '+fmt(i.retard)+' en retard sur l’échéancier.</div>';
   if(i.prochaine){const d=Math.round((new Date(i.prochaine.date)-new Date(U.asOf))/864e5);if(d<=10)al+='<div class="alert">⏰ '+esc(i.porteur)+' : échéance d’investissement le <b>'+fd(i.prochaine.date)+'</b> ('+fmt(i.prochaine.montant-i.prochaine.paye)+').</div>'}});
- (S.todo||[]).filter(t=>!t.done).forEach(t=>{al+='<div class="alert todo"><b>À compléter</b> — '+esc(t.txt)+'<br><button class="btn sm" style="margin-top:6px" data-act="todoDone" data-id="'+t.id+'">C’est fait</button></div>'});
+ (S.todo||[]).filter(t=>!t.done).forEach(t=>{al+='<div class="alert todo"><b>À compléter</b> — '+esc(enComptes(t.txt))+'<br><button class="btn sm" style="margin-top:6px" data-act="todoDone" data-id="'+t.id+'">C’est fait</button></div>'});
  if(!S.lecture&&(!S.lastBackup||Date.now()-S.lastBackup>7*864e5))al+='<div class="alert">💾 Pensez à sauvegarder vos données (Plus → Sauvegarde).</div>';
  if(!S.lecture)al+=alertesReleves(U.asOf);
  E.spec.forEach(i=>{const dern=i.lignes[i.lignes.length-1].date;if(dern<U.asOf)al+='<div class="alert er">🔴 '+esc(i.porteur)+' : échéance du crédit spécial dépassée ('+fd(dern)+').</div>';else if(i.retard)al+='<div class="alert">🟠 '+esc(i.porteur)+' : '+fmt(i.retard)+' en retard sur le crédit spécial.</div>'});
- const poches=POCHES.map(p=>'<div class="card pc '+p.id+'"><span>'+p.nom+'</span><span class="num">'+fmt(E.sd[p.id])+'</span></div>').join('');
+ const gaps=S.lecture?[]:ecartsOuverts(),poches=POCHES.map(p=>{const g=gaps.filter(e=>e.poche===p.id);return '<div class="card pc '+p.id+(g.length?' touche':'')+'"><span>'+p.nom+(g.length?'<small>⚠ '+(g.length>1?g.length+' écarts':'écart '+signe(ecartActuel(g[0])))+'</small>':'')+'</span><span class="num">'+fmt(E.sd[p.id])+'</span></div>'}).join('');
  const cot=ms.map(x=>{const mo=monthsAdv(x.st.months),y=mo.find(k=>k.key===cm.key);return '<div class="rw"><div><b>'+esc(x.b.nom)+'</b></div><div>'+cotChip(y)+'</div></div>'}).join('');
  const cred=E.ouverts.length?E.ouverts.map(c=>'<div class="rw"><div>'+c.icon+' <b>'+esc(memNom(c.membre))+'</b><div class="mu">capital '+fmt(c.capital)+' · intérêt dû '+fmt(c.intDu)+'</div></div><div class="num">'+fmt(c.capital+c.intDu)+'</div></div>').join(''):'<p class="mu">Aucun crédit en cours.</p>';
  return '<header class="top"><h1>État financier</h1><label class="asof">au <input type="date" id="asof" value="'+U.asOf+'"></label></header>'+
  '<div class="acces">'+[['membres','Membres'],['credits','Crédits'],['invest','Investissements'],['biens','Biens'],['depenses','Dépenses'],['sanctions','Amendes']].map(x=>'<button class="btn" data-act="aller" data-vers="'+x[0]+'">'+x[1]+'</button>').join('')+'</div>'+
- '<div class="hero"><small>Solde net en caisse (3 poches)</small><div class="num big">'+fmt(E.net)+'</div><small>Taux de liquidité'+(E.biens.length?' (sur le patrimoine total)':'')+' : <b>'+Math.round(E.liq*100)+' %</b> ('+(E.liq*100).toFixed(1).replace('.',',')+'&nbsp;%)</small><div class="bar"><i style="width:'+Math.min(100,E.liq*100).toFixed(1)+'%"></i></div></div>'+
+ (S.lecture?'':alerteRappel(U.asOf))+
+ '<div class="hero"><div class="titre"><small>Solde net en caisse</small>'+pastilleEcart()+'</div><div class="num big">'+fmt(E.net)+'</div><small>Taux de liquidité'+(E.biens.length?' (sur le patrimoine total)':'')+' : <b>'+Math.round(E.liq*100)+' %</b> ('+(E.liq*100).toFixed(1).replace('.',',')+'&nbsp;%)</small><div class="bar"><i style="width:'+Math.min(100,E.liq*100).toFixed(1)+'%"></i></div></div>'+
  '<div class="grid3">'+poches+'</div>'+al+
  '<div class="grid"><div class="card"><h2>Position</h2>'+
   '<div class="rw"><span>Crédits en cours (capital + intérêts dus)</span><span class="num">'+fmt(E.creances)+'</span></div>'+
   (E.inv.length?'<div class="rw"><span>Investissements (reste à recevoir)<br><small>dont bénéfice pas encore encaissé : '+fmt(E.invBen)+'</small></span><span class="num">'+fmt(E.invest)+'</span></div>':'')+
   '<div class="rw"><b>Solde à terme</b><span class="num">'+fmt(E.aTerme)+'</span></div>'+
   (E.aEstimer?'<div class="rw" data-act="aller" data-vers="biens" style="cursor:pointer"><span>Biens sans valeur estimée</span><span class="chip wa">'+E.aEstimer+' à compléter ›</span></div>':'')+
-  (E.biens.length?'<div class="rw"><span>Biens (valeur retenue)</span><span class="num">'+fmt(E.valBiens)+'</span></div><div class="rw"><b>Patrimoine total</b><span class="num">'+fmt(E.patrimoine)+'</span></div>':'')+
+  lignesPatrimoine(E,false)+
   '<div class="rw"><span>Dépenses à prévoir ('+E.eng.length+')</span><span class="num neg">'+fmt(E.engTot)+'</span></div>'+
   '<div class="rw"><span>Solde net après engagements</span><span class="num">'+fmt(E.netApres)+'</span></div>'+
   '<div class="rw"><span>Réserve de caisse après engagements <small>(minimum '+Math.round(E.minReserve*100)+' %, art. 26-4)</small></span><span class="chip '+(E.reserve>=E.minReserve?'ok':'er')+'">'+(E.reserve*100).toFixed(0)+' %'+(E.reserve>=E.minReserve?' ✓':' ⚠')+'</span></div>'+
   '<div class="rw"><span>Amendes à payer</span><span class="num">'+fmt(am)+'</span></div></div>'+
  '<div class="card"><h2>Cotisations de '+mLabel(cm.key)+'</h2><p class="mu">Date limite : '+fdl(cm.deadline)+' · '+fmt(regl('cotisation',cm.deadline))+' par membre</p>'+cot+'<div class="rw"><b>Total en attente</b><span class="num '+(pend?'neg':'')+'">'+fmt(pend)+'</span></div></div>'+
  '<div class="card"><h2>Crédits en cours</h2>'+(E.ouverts.length||!E.spec.length?cred:'')+E.spec.map(i=>'<div class="rw" data-act="invest" data-id="'+esc(i.id)+'" style="cursor:pointer"><div>💳 <b>'+esc(i.porteur)+'</b><div class="mu">crédit spécial · capital '+fmt(i.capital)+' · intérêts '+fmt(i.benRestant)+'</div></div><div class="num">'+fmt(i.reste)+'</div></div>').join('')+'</div>'+(E.inv.length?'<div class="card"><h2>Investissements en cours</h2>'+E.inv.map(i=>'<div class="rw" data-act="invest" data-id="'+esc(i.id)+'" style="cursor:pointer"><div>'+(i.retard?'🟠':'🏗️')+' <b>'+esc(i.porteur)+'</b><div class="mu">'+esc(i.projet)+' · capital '+fmt(i.capital)+' · bénéfice '+fmt(i.benRestant)+'</div></div><div class="num">'+fmt(i.reste)+'</div></div>').join('')+'</div>':'')+(E.biens.length?'<div class="card"><h2>Biens</h2>'+E.biens.map(b=>'<div class="rw" data-act="bien" data-id="'+esc(b.id)+'" style="cursor:pointer"><div>🏡 <b>'+esc(b.nom)+'</b><div class="mu">'+SITUATIONS[b.situation][0]+'</div></div><div class="num">'+fmt(b.valeur)+'</div></div>').join('')+'</div>':'')+'</div>'+
- '<div class="btns"><button class="btn pri" data-act="wa">Message WhatsApp</button><button class="btn" data-act="situation">Fichier de situation (lecture seule)</button></div>'+
- '<div id="wabox"></div>'}
+ '<div class="btns"><button class="btn pri" data-act="situation">Fichier de situation (lecture seule)</button></div>'}
 
+/* ======================= Rappel de cotisation et échéances de remboursement ======================= */
+const joursEntre=(a,b)=>Math.round((new Date(b)-new Date(a))/864e5);
+const joursAvant=(d,k)=>{const x=new Date(d+'T00:00:00Z');x.setUTCDate(x.getUTCDate()-k);return x.toISOString().slice(0,10)};
+const dansJours=n=>n===0?'aujourd’hui':'dans '+n+' j';
+/* Prochaine date limite de cotisation, si elle tombe dans les 7 jours. */
+function echeanceProche(asOf){const m=moisList(asOf).find(x=>x.deadline>=asOf);if(!m)return null;const n=joursEntre(asOf,m.deadline);return n<=7?{key:m.key,deadline:m.deadline,n}:null}
+function cotisationsAu(asOf,key){return S.membres.map(b=>{const L=mm(b.id,asOf),x=L.find(y=>y.key===key),m=regl('cotisation',x.deadline);
+ return{b,paye:x.st==='ok',avance:x.st==='ok'&&x.nowCum>=x.req+m,reste:Math.min(m,x.manque),montant:m,retards:L.filter(y=>y.deadline<asOf&&y.st==='impaye').map(y=>y.key)}})}
+/* Deux alertes au trésorier : à partir de 7 jours, puis à partir de 2 jours avant la date limite. */
+function alerteRappel(asOf){const e=echeanceProche(asOf);if(!e)return '';
+ const dernier=e.n<=2,debut=joursAvant(e.deadline,dernier?2:7),fait=(S.rappels||{})[e.deadline];
+ const reste=cotisationsAu(asOf,e.key).filter(c=>!c.paye).length;if(!reste)return '';
+ if(fait&&fait>=debut)return '<div class="alert ok rapfait"><span>✅ Rappel de cotisation publié le '+fd(fait)+'</span><button class="btn sm" data-act="rappelcot">Publier à nouveau</button></div>';
+ return '<div class="alert'+(dernier?' er':'')+'">📣 <b>'+(dernier?'Dernier rappel':'Rappel')+' de cotisation à publier</b> : date limite le '+fdl(e.deadline)+' ('+dansJours(e.n)+'), '+reste+(reste>1?' membres n’ont pas encore payé':' membre n’a pas encore payé')+'.<button class="btn pri rapbtn" data-act="rappelcot">Publier le rappel</button></div>'}
+/* Le rappel est une image : lisible dans WhatsApp sans rien ouvrir. Construite sans attente pour que le partage reste lié au toucher. */
+function rappelImage(asOf){
+ const m=moisList(asOf).find(x=>x.deadline>=asOf)||curMonth(asOf),L=cotisationsAu(asOf,m.key);
+ const W=1080,haut=c=>c.retards.length?150:112,H=470+L.reduce((s,c)=>s+haut(c),0)+90;
+ const k=document.createElement('canvas');k.width=W;k.height=H;const x=k.getContext('2d'),P='system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
+ const ecrire=(t,a,b,taille,couleur,gras,align)=>{x.font=(gras?'700 ':'400 ')+taille+'px '+P;x.fillStyle=couleur;x.textAlign=align||'left';x.fillText(t,a,b,W-100)};
+ const pastille=(a,b,w,h,couleur)=>{const r=h/2;x.fillStyle=couleur;x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.fill()};
+ x.fillStyle='#fff';x.fillRect(0,0,W,H);x.fillStyle='#1f6f5c';x.fillRect(0,0,W,210);
+ ecrire('AJLEC — Rappel de cotisation',50,95,58,'#fff',true);ecrire('Cotisation de '+mLabel(m.key),50,170,44,'#fff');
+ ecrire('À verser au plus tard le '+fdl(m.deadline),50,290,46,'#14213d',true);
+ ecrire(fmt(regl('cotisation',m.deadline))+' par membre',50,360,40,'#14213d');
+ ecrire('Pénalité en cas de retard : '+fmt(regl('penalite',m.deadline)),50,420,40,'#b42318',true);
+ let y=470;
+ L.forEach(c=>{x.fillStyle='#dfe3ea';x.fillRect(50,y,W-100,2);ecrire(c.b.nom,50,y+72,44,'#14213d',true);
+  const t=c.paye?(c.avance?'✅✅ Payé + avance':'✅ Payé'):c.reste<c.montant?'⏳ Reste '+fmt(c.reste):'⏳ Pas encore';
+  x.font='700 40px '+P;const w=x.measureText(t).width+56;pastille(W-50-w,y+22,w,72,c.paye?'#e3f5ea':'#fdf0dd');ecrire(t,W-78,y+72,40,c.paye?'#067647':'#b54708',true,'right');
+  if(c.retards.length)ecrire('❌ En retard : '+(c.retards.length>2?c.retards.length+' mois':c.retards.map(r=>mLabel(r)).join(', ')),50,y+128,34,'#b42318',true);
+  y+=haut(c)});
+ ecrire('Situation au '+fd(asOf),W/2,H-35,32,'#5b6475',false,'center');
+ return k.toDataURL('image/png')}
+const octetsDe=url=>{const b=atob(url.slice(url.indexOf(',')+1)),o=new Uint8Array(b.length);for(let i=0;i<b.length;i++)o[i]=b.charCodeAt(i);return o};
+/* Couleur selon le temps restant avant l'échéance finale : vert > 180 j, orange 60 à 180 j, rouge < 60 j. */
+const puceEcheance=(asOf,date)=>{const n=joursEntre(asOf,date);return n<0?'<span class="chip dep">⛔ dépassée de '+(-n)+' j</span>':'<span class="chip '+(n>180?'ok':n>=60?'wa':'er')+'">'+(n>180?'🟢':n>=60?'🟠':'🔴')+' '+dansJours(n)+'</span>'};
+/* Échéances de remboursement portées par la fiche de chaque membre. */
+function echeancesMembre(id,asOf){
+ const ligne=(titre,date,detail)=>'<div class="mrow echm"><span>'+titre+' <b>'+fd(date)+'</b></span>'+puceEcheance(asOf,date)+(detail?'<small>'+detail+'</small>':'')+'</div>';
+ return calcCredits(asOf).filter(c=>c.membre===id&&c.ouvert).map(c=>ligne('Échéance du crédit :',c.echeanceFinale,[c.icon==='🟠'?'<span class="neg">intérêt non réglé : '+fmt(c.intDu)+'</span>':'',c.prochaine&&c.prochaine!==c.echeanceFinale?'intérêt le '+fd(c.prochaine)+' (+'+fmt(Math.round(c.capital*c.taux))+' sans remboursement avant)':''].filter(Boolean).join(' · ')))
+  .concat(calcInvest(asOf).filter(i=>i.nature==='special'&&i.membre===id&&i.ouvert).map(i=>ligne('Échéance du crédit spécial :',i.lignes[i.lignes.length-1].date,i.prochaine?'tranche le '+fd(i.prochaine.date)+' ('+fmt(i.prochaine.montant-i.prochaine.paye)+')':''))).join('')}
+const legendeEcheances=asOf=>calcCredits(asOf).some(c=>c.ouvert)||calcInvest(asOf).some(i=>i.nature==='special'&&i.ouvert)?'<p class="mu">Échéances de remboursement : 🟢 plus de 180 jours · 🟠 de 60 à 180 jours · 🔴 moins de 60 jours · ⛔ dépassée</p>':'';
+function impayes(st,key,asOf){const L=st.months.filter(m=>m.key!==key&&m.deadline<asOf&&m.st==='impaye');
+ return L.length?'<div class="mrow impayes"><span>Mois impayés</span><span class="neg"><b>❌ '+L.map(m=>mLabel(m.key)).join(', ')+'</b></span></div>':''}
+
+function lignesPatrimoine(E,fichier){const note=fichier&&E.aEstimer?E.aEstimer+' bien(s) sans valeur estimée : à valoriser par le trésorier':!E.valBiens?'à valoriser par le trésorier':'';
+ return '<div class="rw"><span>Biens (valeur retenue)'+(note?'<br><small class="neg">'+note+'</small>':'')+'</span><span class="num">'+fmt(E.valBiens)+'</span></div><div class="rw"><b>Patrimoine total</b><span class="num">'+fmt(E.patrimoine)+'</span></div>'}
 function memCard(b,asOf,inter){
  const st=memStat(b.id,asOf),mo=monthsAdv(st.months),cm=curMonth(asOf),y=mo.find(k=>k.key===cm.key);
  const flags=(st.susp?'<span class="chip er">⛔ Suspendu (vote et crédit)</span>':'<span class="chip ok">À jour</span>')+' '+(st.cr.length?'<span class="chip wa">Crédit en cours</span>':st.elig?'<span class="chip">Éligible au crédit</span>':'');
  const dette=st.cr.reduce((s,c)=>s+c.capital+c.intDu,0);
  return '<div class="card"'+(inter?' data-act="membre" data-id="'+b.id+'" style="cursor:pointer"':'')+'><div class="rw" style="border:0;padding-top:0"><h2>'+esc(b.nom)+'</h2>'+(inter?'<span class="mu">Fiche ›</span>':'')+'</div><div style="margin-bottom:6px">'+flags+'</div>'+
  '<div class="mrow"><span>Cotisation '+mLabel(cm.key)+'</span><span>'+cotChip(y)+'</span></div>'+
- '<div class="mrow"><span>Cotisations versées <small>(depuis '+mLabel(S.params.debutSuivi)+')</small></span><span class="num">'+fmt(st.epargne)+'</span></div>'+
- '<div class="mrow"><span>Crédit dû (capital + intérêts)</span><span class="num">'+fmt(dette)+'</span></div>'+
+ impayes(st,cm.key,asOf)+
+ 
+ (dette?'<div class="mrow"><span>Crédit dû (capital + intérêts)</span><span class="num">'+fmt(dette)+'</span></div>':'')+
+ echeancesMembre(b.id,asOf)+
  calcInvest(asOf).filter(i=>i.membre===b.id&&i.ouvert&&i.nature!=='special').map(i=>'<div class="mrow"><span>Investissement porté <small>(reste à recevoir)</small></span><span class="num">'+fmt(i.reste)+'</span></div>').join('')+
- '<div class="mrow"><span>Amendes à payer</span><span class="num '+(st.sanc?'neg':'')+'">'+fmt(st.sanc)+'</span></div>'+
+ (st.sanc?'<div class="mrow"><span>Amendes à payer</span><span class="num neg">'+fmt(st.sanc)+'</span></div>':'')+
  '</div>'}
 
 function vMembres(){
@@ -499,10 +524,10 @@ function vFiche(id){
  const months=mo.map(x=>'<div class="mrow"><span><b>'+mLabel(x.key)+'</b><br><small>limite '+fdl(x.deadline)+' · cumul requis '+fmt(x.req)+'</small></span><span>'+cotChip(x)+'</span></div>').join('');
  const sancs=sanctions(U.asOf).filter(i=>i.membre===id).map(i=>'<div class="mrow"><span>'+esc(i.motif)+'<br><small>'+fd(i.date)+' · '+i.source+(i.refAG?' · '+esc(i.refAG):'')+'</small></span><span><span class="num">'+fmt(i.montant)+'</span><br><span class="chip '+(i.statut==='payée'?'ok':i.statut==='annulée'?'mu':'er')+'">'+i.statut+'</span></span></div>').join('')||'<p class="mu">Aucune sanction.</p>';
  const crs=calcCredits(U.asOf).filter(c=>c.membre===id).map(c=>'<div class="mrow" data-act="credit" data-id="'+c.id+'" style="cursor:pointer"><span>'+c.icon+' Crédit — capital '+fmt(c.capital)+'<br><small>intérêt dû '+fmt(c.intDu)+' · échéance '+fd(c.echeanceFinale)+'</small></span><span class="num">'+fmt(c.capital+c.intDu)+' ›</span></div>').join('')||(calcInvest(U.asOf).some(i=>i.nature==='special'&&i.membre===id)?'':'<p class="mu">Aucun crédit.</p>');
- const rest=Math.round(st.epargne*0.2);
+
  return '<button class="back" data-act="back">‹ Membres</button><header class="top"><h1>'+esc(b.nom)+'</h1><label class="asof">au <input type="date" id="asof" value="'+U.asOf+'"></label></header>'+memCard(b,U.asOf,false)+
  '<div class="grid" style="margin-top:12px"><div class="card"><h2>Cotisations mois par mois</h2>'+months+'</div>'+
- '<div class="card"><h2>Crédits</h2>'+crs+calcInvest(U.asOf).filter(i=>i.nature==='special'&&i.membre===id).map(i=>'<div class="mrow" data-act="invest" data-id="'+esc(i.id)+'" style="cursor:pointer"><span>💳 Crédit spécial<br><small>remboursé '+fmt(i.recu)+' sur '+fmt(i.total)+'</small></span><span class="num">'+fmt(i.reste)+' ›</span></div>').join('')+(calcInvest(U.asOf).some(i=>i.membre===id&&i.nature!=='special')?'<h3>Investissements portés</h3>'+calcInvest(U.asOf).filter(i=>i.membre===id&&i.nature!=='special').map(i=>'<div class="mrow" data-act="invest" data-id="'+esc(i.id)+'" style="cursor:pointer"><span>'+esc(i.projet)+'<br><small>reçu '+fmt(i.recu)+' sur '+fmt(i.total)+'</small></span><span class="num">'+fmt(i.reste)+' ›</span></div>').join(''):'')+'<h3>Sanctions</h3>'+sancs+'<h3>En cas de démission</h3><p class="mu">Le membre renonce à 80 % de ses cotisations (art. 9) : restituable ≈ <b>'+fmt(rest)+'</b> (20 % de '+fmt(st.epargne)+'). Indicatif : historique d’avant '+mLabel(S.params.debutSuivi)+' non saisi.</p></div></div>'+
+ '<div class="card"><h2>Crédits</h2>'+crs+calcInvest(U.asOf).filter(i=>i.nature==='special'&&i.membre===id).map(i=>'<div class="mrow" data-act="invest" data-id="'+esc(i.id)+'" style="cursor:pointer"><span>💳 Crédit spécial<br><small>remboursé '+fmt(i.recu)+' sur '+fmt(i.total)+'</small></span><span class="num">'+fmt(i.reste)+' ›</span></div>').join('')+(calcInvest(U.asOf).some(i=>i.membre===id&&i.nature!=='special')?'<h3>Investissements portés</h3>'+calcInvest(U.asOf).filter(i=>i.membre===id&&i.nature!=='special').map(i=>'<div class="mrow" data-act="invest" data-id="'+esc(i.id)+'" style="cursor:pointer"><span>'+esc(i.projet)+'<br><small>reçu '+fmt(i.recu)+' sur '+fmt(i.total)+'</small></span><span class="num">'+fmt(i.reste)+' ›</span></div>').join(''):'')+'<h3>Sanctions</h3>'+sancs+'</div></div>'+
  '<h3>Historique</h3>'+(hist.map(e=>journalRow(e,true)).join('')||'<p class="mu">Aucun mouvement.</p>')}
 
 function vCredits(){
@@ -540,7 +565,7 @@ function journalRow(e,actions){
  const canc=cancelledSet(),d=desc(e),isC=canc.has(e.id),isA=e.t==='annulation';
  const sg=d.mt>0?'pos':d.mt<0?'neg':'';
  const noCorr=['credit_report','rachat_cloture','annulation','invest','invest_avenant','invest_abandon','reglage','bien','bien_attente','bien_reprise','bien_acquis','bien_valeur','bien_revente','bien_abandon','collation_ag','collation_payee'].includes(e.t)||(e.t==='credit_octroi'&&e.grp)||!!e.conv;
- return '<div class="card jr'+(isC?' cx':'')+'"><div class="jh"><span class="ic">'+d.ic+'</span><div class="jb"><b>'+esc(d.ti)+'</b>'+(d.de?'<div class="mu">'+esc(d.de)+'</div>':'')+'<div class="mu">'+fd(e.date)+(d.p?' · '+pNom(d.p):'')+(e.note?' · '+esc(e.note):'')+(isC?' · <b>annulée</b>':'')+'</div></div>'+(d.mt?'<div class="num '+sg+'">'+(d.mt>0?'+':'')+fmt(d.mt)+'</div>':'')+'</div>'+
+ return '<div class="card jr'+(isC?' cx':'')+'"><div class="jh"><span class="ic">'+d.ic+'</span><div class="jb"><b>'+esc(d.ti)+'</b>'+(d.de?'<div class="mu">'+esc(d.de)+'</div>':'')+'<div class="mu">'+fd(e.date)+(d.p?' · '+pNom(d.p):'')+(e.note?' · '+esc(enComptes(e.note)):'')+(isC?' · <b>annulée</b>':'')+'</div></div>'+(d.mt?'<div class="num '+sg+'">'+(d.mt>0?'+':'')+fmt(d.mt)+'</div>':'')+'</div>'+
  (actions&&!isC&&!isA&&!e.conv?'<div class="btns" style="margin-bottom:0">'+(noCorr?'':'<button class="btn sm" data-act="corriger" data-id="'+e.id+'">Corriger</button>')+'<button class="btn sm danger" data-act="annuler" data-id="'+e.id+'">Annuler</button></div>':'')+'</div>'}
 function vJournal(){
  const canc=cancelledSet(),q=U.jf.q.toLowerCase();
@@ -557,10 +582,10 @@ const RULES='<ul class="rules"><li><b>Cotisation</b> : {cotisation} par mois et 
 '<li><b>Remboursement</b> : le trésorier ventile chaque versement entre capital, intérêts et sanctions.</li>'+
 '<li><b>Rachat</b> (art. 25-7) : nouveau crédit saisi pour son montant complet ; la dette de l’ancien (capital + intérêts) est déduite ; le membre perçoit la différence. Le plafond s’applique.</li>'+
 '<li><b>Intérêts et pénalités encaissés</b> : ils restent dans la caisse, sans partage individuel.</li>'+
-'<li><b>Démission</b> : le membre renonce à 80 % de ses cotisations (art. 9) — affiché à titre indicatif.</li>'+
+''+
 '<li><b>Réserve</b> : {reserve} des fonds à conserver en caisse avant engagement de projet (art. 26-4), affichée comme indicateur.</li>'+
 '<li><b>Collation d’AG</b> : à chaque AG physique, la caisse verse {collationHote} au membre hôte (dépense « Collation d’AG ») — <b>règle à faire voter par l’AG</b>.</li>'+
-'<li><b>Relevés semestriels</b> : au 30 juin et au 31 décembre, le solde de chaque compte est comparé au relevé ; tout écart est expliqué ; rappel dès la date, en retard après 15 jours.</li>'+
+'<li><b>Relevés semestriels</b> : au 30 juin et au 31 décembre, le solde de chaque compte est comparé au relevé ; un écart reste signalé jusqu’à son explication ; rappel dès la date, en retard après 30 jours.</li>'+
 '<li><b>Journal verrouillé</b> : toute correction passe par une annulation visible.</li>'+
 '<li><b>Frais et intérêts bancaires</b> : saisis à chaque relevé (rapprochement).</li></ul>';
 
@@ -579,8 +604,8 @@ function vPlus(){
   '<h3>Dépenses réglées</h3>'+(dp.map(e=>journalRow(e,true)).join('')||'<p class="mu">Aucune.</p>')}
  if(p==='rapprochement'){
   const L=live(U.asOf).filter(e=>e.t==='releve').reverse();
-  return back+'<header class="top"><h1>Rapprochement</h1></header><div class="btns"><button class="btn pri" data-act="form" data-type="releve">Saisir un relevé</button></div>'+vSemestres(U.asOf)+'<p class="mu">Au 30 juin et au 31 décembre, saisissez le solde réel de chaque compte lu sur le relevé. Tout écart est expliqué, puis enregistré en frais ou en entrée.</p>'+
-  (L.map(e=>{const calc=soldes(e.date)[e.poche],ec=e.soldeReel-calc;return '<div class="card jr"><div class="jh"><span class="ic">🏛️</span><div class="jb"><b>'+pNom(e.poche)+'</b><div class="mu">relevé du '+fd(e.date)+'</div><div class="mu">réel '+fmt(e.soldeReel)+' · calculé '+fmt(calc)+'</div>'+(e.explication||e.reference?'<div class="mu">'+esc([e.explication,e.reference?'réf. '+e.reference:''].filter(Boolean).join(' · '))+'</div>':'')+'</div><div style="text-align:right"><div class="num '+(ec<0?'neg':ec>0?'pos':'')+'">'+(ec>0?'+':'')+fmt(ec)+'</div>'+(ec?'<button class="btn sm" data-act="ecart" data-id="'+e.id+'">Enregistrer l’écart</button>':'<span class="chip ok">conforme</span>')+'</div></div></div>'}).join('')||'<p class="mu">Aucun relevé saisi.</p>')}
+  return back+'<header class="top"><h1>Rapprochement</h1></header><div class="btns"><button class="btn pri" data-act="form" data-type="releve">Saisir un relevé</button></div>'+vSemestres(U.asOf)+'<p class="mu">Au 30 juin et au 31 décembre, saisissez le solde réel de chaque compte lu sur le relevé. Un écart reste signalé jusqu’à son explication ; il peut ensuite être enregistré en frais ou en entrée.</p>'+
+  (L.map(e=>{const calc=soldes(e.date)[e.poche],ec=e.soldeReel-calc,x=explicationDe(e),note=[x||(e.ecart&&!ec?'écart résolu par des saisies':''),e.reference?'réf. '+e.reference:''].filter(Boolean).join(' · ');return '<div class="card jr"><div class="jh"><span class="ic">🏛️</span><div class="jb"><b>'+pNom(e.poche)+'</b><div class="mu">relevé du '+fd(e.date)+'</div><div class="mu">réel '+fmt(e.soldeReel)+' · calculé '+fmt(calc)+'</div>'+(note?'<div class="mu">'+esc(note)+'</div>':'')+'</div><div style="text-align:right"><div class="num '+(ec<0?'neg':ec>0?'pos':'')+'">'+signe(ec)+'</div>'+(!ec?'<span class="chip ok">conforme</span>':!x?'<span class="chip wa">à expliquer</span><br><button class="btn sm" data-act="expliquer" data-id="'+e.id+'">Expliquer</button>':'<button class="btn sm" data-act="ecart" data-id="'+e.id+'">Enregistrer l’écart</button>')+'</div></div></div>'}).join('')||'<p class="mu">Aucun relevé saisi.</p>')}
  if(p==='test')return back+'<header class="top"><h1>Fiche de test</h1></header>'+vTest();
  if(p==='params')return back+'<header class="top"><h1>Paramètres</h1></header>'+vParams();
  if(p==='biens')return back+'<header class="top"><h1>Biens</h1><label class="asof">au <input type="date" id="asof" value="'+U.asOf+'"></label></header>'+vBiens();
@@ -590,7 +615,7 @@ function vPlus(){
   return back+'<header class="top"><h1>Sauvegarde</h1></header><div class="card"><p>Dernière sauvegarde : <b>'+(S.lastBackup?new Date(S.lastBackup).toLocaleString('fr-FR'):'jamais')+'</b></p><p class="mu">Les données sont stockées sur cet appareil. Exportez-les régulièrement (vers Fichiers, iCloud ou WhatsApp).</p><div class="btns"><button class="btn pri" data-act="exportJSON">Sauvegarder (envoyer ou enregistrer)</button><button class="btn" data-act="copyBackup">Copier la sauvegarde (texte)</button><button class="btn" data-act="copyLecture">Copier le texte de consultation (membres)</button><button class="btn" data-act="pasteOpen">Restaurer en collant le texte</button><button class="btn danger" data-act="wipe">Effacer les données de cet appareil</button></div><p class="mu">« Copier la sauvegarde » : pour vous, un texte à garder ou à envoyer à vous-même, que l’on restaure avec « Restaurer en collant le texte ». « Copier le texte de consultation » : à poster dans le groupe ; les membres le collent dans l’app pour voir la situation en lecture seule.</p><details style="margin-top:12px"><summary>Options avancées</summary><div class="btns"><button class="btn" data-act="importJSON">Restaurer une sauvegarde (fichier)</button><button class="btn" data-act="demoFromSave">Essayer avec des données fictives</button></div><p class="mu">Les données fictives servent à s’entraîner sans risque : vos vraies données sont mises de côté et reviennent avec « Quitter la démonstration ».</p></details><p class="mu" style="margin-top:10px">Version '+VERSION+'</p></div>'}
  if(p==='regles')return back+'<header class="top"><h1>Règles appliquées</h1></header><div class="card">'+chiffres(RULES)+'</div>';
  const it=(k,ic,t,s)=>'<button class="btn" data-act="plus" data-p="'+k+'" style="text-align:left;min-height:64px"><span style="font-size:20px">'+ic+'</span> <b>'+t+'</b><br><small>'+s+'</small></button>';
- return '<header class="top"><h1>Plus</h1></header><div class="menu">'+it('biens','🏡','Biens','terrains et autres achats')+it('sanctions','⚖️','Sanctions','amendes, règlements, annulations')+it('depenses','🧾','Dépenses','à prévoir et réglées')+it('rapprochement','🏛️','Rapprochement','relevés semestriels, écarts')+(S.lecture?'':it('params','⚙️','Paramètres','décisions, réglages, membres'))+it('sauvegarde','💾',S.lecture?'Mise à jour':'Sauvegarde',S.lecture?'coller une nouvelle situation':'export, copie en texte')+it('regles','📖','Règles appliquées','à valider avec l’AG')+(S.lecture?'':it('test','✅','Fiche de test','pour le trésorier : tester, puis donner son avis'))+(S.lecture?'':'<button class="btn" data-act="memo" style="text-align:left;min-height:64px"><span style="font-size:20px">📣</span> <b>Nouveautés et fonctions</b><br><small>ce que fait l’application</small></button>')+'</div>'}
+ return '<header class="top"><h1>Plus</h1></header><div class="menu">'+it('biens','🏡','Biens','terrains et autres achats')+it('sanctions','⚖️','Sanctions','amendes, règlements, annulations')+it('depenses','🧾','Dépenses','à prévoir et réglées')+it('rapprochement','🏛️','Rapprochement','relevés semestriels, écarts')+(S.lecture?'':it('params','⚙️','Paramètres','décisions, réglages, membres'))+it('sauvegarde','💾',S.lecture?'Mise à jour':'Sauvegarde',S.lecture?'coller une nouvelle situation':'export, copie en texte')+it('regles','📖','Règles appliquées','à valider avec l’AG')+(S.lecture?'':it('test','✅','Fiche de test','pour le trésorier : tester, puis donner son avis'))+(S.lecture?'':'<button class="btn" data-act="memo" style="text-align:left;min-height:64px"><span style="font-size:20px">📣</span> <b>Mémo</b><br><small>ce que fait l’application</small></button>')+'</div>'}
 /* ======================= Envoi, fiche de test ======================= */
 async function deliver(name,text,type){
  try{const f=new File([text],name,{type});
@@ -604,17 +629,17 @@ const TEST=[
  ['A','Vérification sur les vraies données',[
   ['b1','Coller le texte des données reçu (écran d’accueil) : elles s’affichent'],
   ['b2','Comparer les chiffres à l’état habituel (solde net, crédits, cotisations)'],
-  ['b3','Compléter les cartes « À compléter » (poches d’ouverture, poche et date des mouvements)'],
-  ['b4','Comparer le solde de chaque poche avec la banque et Orange Money'],
+  ['b3','Compléter les cartes « À compléter » (comptes d’ouverture, compte et date des mouvements)'],
+  ['b4','Comparer le solde de chaque compte avec la banque et Orange Money'],
   ['b5','Saisir les premiers mouvements réels'],
-  ['b6','Générer le message WhatsApp réel et le comparer à l’état habituel'],
+  ['b6','Générer le fichier de situation réel et le comparer à l’état habituel'],
   ['b7','Envoyer une sauvegarde au responsable']]],
  ['B','Essai libre sur données fictives (Plus → Sauvegarde → Options avancées → Essayer avec des données fictives ; « Quitter la démonstration » remet vos vraies données)',[
   ['a1','Saisir une cotisation, un remboursement ventilé (capital / intérêts) et un nouveau crédit'],
   ['a2','Changer la date « au » (écran État) et vérifier l’intérêt ajouté à la date butoir'],
   ['a3','Corriger puis annuler une écriture (Journal)'],
   ['a4','Saisir un relevé (Plus → Rapprochement) et enregistrer l’écart'],
-  ['a5','Générer le message WhatsApp et le fichier de situation'],
+  ['a5','Générer le fichier de situation et l’ouvrir'],
   ['a6','Faire une sauvegarde, puis la restaurer'],
   ['a7','Tourner le téléphone : portrait et paysage restent lisibles'],
   ['a8','Fermer puis rouvrir l’app ; l’essayer en mode avion'],
@@ -642,10 +667,10 @@ function tourSeen(){try{return localStorage.getItem(TOURKEY)==='1'}catch(e){retu
 function markTour(){try{localStorage.setItem(TOURKEY,'1')}catch(e){}}
 const TOUR=[
  ['Bienvenue','Cette application suit la trésorerie de l’association : cotisations, crédits, investissements, biens, sanctions et dépenses. Tout reste sur ce téléphone. Visite en 5 étapes.'],
- ['L’écran État','Il montre le solde net en caisse, les 3 poches (Orange Money, compte courant, compte épargne), le taux de liquidité, les alertes et la position de l’association. Les petits boutons sous le titre mènent aux rubriques. Changez la date « au » pour voir la situation à un autre jour.'],
+ ['L’écran État','Il montre le solde net en caisse, les 3 comptes (Orange Money, compte courant, compte épargne), le taux de liquidité, les alertes et la position de l’association. Les petits boutons sous le titre mènent aux rubriques. Changez la date « au » pour voir la situation à un autre jour.'],
  ['Saisir : le bouton +','Le bouton « + Saisie », au centre de la barre, ouvre « Entrée / Cotisation », « Sortie / Crédit », le transfert entre comptes et le relevé, puis les opérations sans mouvement d’argent. Chaque formulaire explique ce qui va se passer avant d’enregistrer.'],
  ['Une erreur ? Corriger','Rien ne s’efface : le Journal garde tout. Juste après un enregistrement, touchez « Corriger » dans le message. Plus tard : Journal → la ligne → Corriger. Le formulaire s’ouvre pré-rempli ; à l’enregistrement, l’ancienne ligne est marquée « annulée ». Certaines lignes se reprennent par « Annuler » puis une nouvelle saisie.'],
- ['Partager et sauvegarder','Depuis l’écran État, envoyez le message WhatsApp ou le fichier de situation. Plus → Sauvegarde : faites une sauvegarde chaque semaine, et copiez le texte de consultation pour les membres. Le bouton « ? » en haut de chaque écran rouvre l’aide.']];
+ ['Partager et sauvegarder','Depuis l’écran État, envoyez le fichier de situation. Plus → Sauvegarde : faites une sauvegarde chaque semaine, et copiez le texte de consultation pour les membres. Le bouton « ? » en haut de chaque écran rouvre l’aide.']];
 function openTour(i){
  i=i||0;const t=TOUR[i],last=i===TOUR.length-1;
  const dots=TOUR.map((x,k)=>'<span style="display:inline-block;width:8px;height:8px;border-radius:50%;margin:0 3px;background:'+(k===i?'var(--pr)':'var(--bd)')+'"></span>').join('');
@@ -656,7 +681,7 @@ function chiffres(t){const d=todayISO()>U.asOf?todayISO():U.asOf,v=k=>reglTxt(k,
  bareme:()=>S.bareme.map(b=>esc(b.motif)+' '+fmt(regl('bareme:'+b.id,d))).join(' ; ')};
  return t.replace(/\{(\w+)\}/g,(x,k)=>m[k]?m[k]():x)}
 const HELP=[
- ['lire','Comprendre l’écran État',['Le bandeau vert donne le solde net en caisse (total des 3 comptes : Orange Money, compte courant, compte épargne) et le taux de liquidité.','« Solde à terme » = caisse + ce qui reste à récupérer : crédits (capital + intérêts dus), crédits spéciaux et investissements. Les biens n’y comptent pas : « Patrimoine total » = solde à terme + valeur retenue des biens, et la liquidité se calcule alors sur ce total.','« Solde net après engagements » = caisse moins les dépenses à prévoir, tranches d’investissement à verser comprises. Réserve minimale : {reserve}.','Les petits boutons sous le titre mènent aux membres, crédits, investissements, biens, dépenses et amendes.','Changez la date « au » pour voir la situation à un autre jour : les intérêts des dates butoir s’ajoutent automatiquement.','⏰ échéance dans les 10 jours · 🟠 intérêt échu ou paiement en retard · 🔴 échéance dépassée · ⛔ Suspendu : cotisation échue impayée (vote et crédit) · 📋 relevés à saisir.']],
+ ['lire','Comprendre l’écran État',['Le bandeau vert donne le solde net en caisse (total des 3 comptes : Orange Money, compte courant, compte épargne) et le taux de liquidité.','« Solde à terme » = caisse + ce qui reste à récupérer : crédits (capital + intérêts dus), crédits spéciaux et investissements. Les biens n’y comptent pas : « Patrimoine total » = solde à terme + valeur retenue des biens, et la liquidité se calcule alors sur ce total. La ligne « Biens » reste à zéro tant qu’ils ne sont pas valorisés.','« Solde net après engagements » = caisse moins les dépenses à prévoir, tranches d’investissement à verser comprises. Réserve minimale : {reserve}.','Les petits boutons sous le titre mènent aux membres, crédits, investissements, biens, dépenses et amendes.','Changez la date « au » pour voir la situation à un autre jour : les intérêts des dates butoir s’ajoutent automatiquement.','Pastille orange à côté du solde et compte en orange : un écart de relevé reste à expliquer. Touchez la pastille.','📣 Sept jours puis deux jours avant la date limite de cotisation, une alerte apparaît en haut de cet écran : « Publier le rappel » partage une photo à envoyer dans le groupe.','⏰ échéance dans les 10 jours · 🟠 intérêt échu ou paiement en retard · 🔴 échéance dépassée · ⛔ Suspendu : cotisation échue impayée (vote et crédit) · 📋 relevés à saisir.']],
  ['saisir','Saisir une opération',['« + Saisie » → « Entrée / Cotisation » ou « Sortie / Crédit » : choisissez la catégorie en haut, puis le motif ; seuls les champs utiles s’affichent.','La « Précision » est facultative : par exemple « vers la banque » pour un transport.','Sans mouvement d’argent : « Dépense à prévoir », « Bien déjà possédé », « Sanction », « Annulation de sanction ».']],
  ['cotisation','Saisir une cotisation',['« + Saisie » → « Entrée / Cotisation » : la cotisation est déjà choisie.','Choisissez le membre, la date du versement et le montant ({cotisation} par mois ; plusieurs mois d’un coup sont acceptés).','Le cadre vert indique jusqu’à quel mois le membre est couvert.','Notez la référence OM ou virement, puis Enregistrer.']],
  ['remb','Enregistrer un remboursement de crédit',['« + Saisie » → « Entrée / Cotisation » → Remboursement de crédit (ou Crédits → le crédit → Remboursement).','Répartissez le versement : part capital, part intérêts, part sanctions. Le cadre vert rappelle le capital restant et les intérêts dus à cette date.','Un remboursement fait jusqu’à la date butoir réduit l’intérêt de ce mois-là. Le jour même de l’échéance, saisissez d’abord la part capital : les intérêts dus se recalculent.','Le total encaissé entre dans le compte choisi.','Pour un crédit spécial : ouvrez son dossier → « Remboursement ».']],
@@ -664,13 +689,13 @@ const HELP=[
  ['rachat','Racheter un crédit',['Crédits → le crédit → Rachat (ou « + Saisie » → « Sortie / Crédit » → Rachat de crédit).','Saisissez le nouveau capital : il doit couvrir la dette de l’ancien crédit (capital + intérêts dus) sans dépasser le plafond ({plafond}).','Le membre reçoit la différence ; le nouveau crédit repart sans intérêt cumulé, avec une nouvelle échéance.','Un jour d’échéance, le capital étant soldé, l’intérêt du jour n’est pas dû.','Un rachat ne se corrige pas : « Annuler » depuis le Journal, puis ressaisissez.']],
  ['special','Accorder un crédit spécial',['« Sortie / Crédit » → Crédits → Crédit spécial, ou Crédits → « Nouveau crédit spécial » : membre, capital au-dessus du plafond ({plafond}), intérêts ou taux, échéancier, référence de la décision d’AG.','Pas de cumul : le membre ne doit avoir aucun autre crédit en cours.','Pour un remboursement : ouvrez le dossier → « Remboursement ». Le capital est compté en premier.']],
  ['invest','Suivre un investissement',['« Sortie / Crédit » → « Investissements et biens » → Investissement, ou Crédits → « Nouvel investissement » : porteur, projet, capital, bénéfice ou taux, échéancier, référence de la décision.','À chaque encaissement : « Paiement reçu » dans le dossier (ou « Entrée / Cotisation » → Investissements et biens). Le capital est compté en premier.','Fonds versés en plusieurs fois : remplissez « Versements en tranches » à la création, puis « Verser une tranche » à chaque versement. Seul l’argent versé compte dans le solde à terme, avec la part de bénéfice correspondante.','Pour changer les conditions : ouvrez le dossier → « Avenant ». Pour renoncer à une somme : « Abandon ».','Un crédit qui était en réalité un investissement : ouvrez ce crédit → « Transformer en investissement » (impossible s’il comporte un rachat ou une retenue).','Erreur à la création : « Annuler » (après avoir annulé les lignes du dossier), puis ressaisissez.','Investissement offert à l’association : « Entrée / Cotisation » → « Investissements et biens » → « Don d’un investissement » : donateur, valeur reçue, retours attendus. Aucune somme ne bouge à la réception.']],
- ['biens','Suivre un bien',['Bien acheté avant le début du suivi : Plus → Biens → « Bien déjà possédé ». Seuls le nom et la nature sont nécessaires ; la valeur estimée peut être saisie plus tard (« Indiquer la valeur »). Aucun effet sur les caisses.','Achat fait depuis : « Nouvel achat », ou « Sortie / Crédit » → « Investissements et biens » → Bien. S’il avait été saisi comme dépense, annulez d’abord la dépense.','Bien offert à l’association : « Entrée / Cotisation » → « Investissements et biens » → « Don d’un bien (en nature) ». Aucune somme n’entre ; sa valeur estimée compte dans le patrimoine.','Les boutons de la fiche dépendent de la situation du bien : « Paiement », « Achat finalisé » ou « Preuve », « Estimation », « Mettre en attente », « Reprendre », « Revendre », « Encaissement », « Abandonner ».']],
+ ['biens','Suivre un bien',['Bien acheté avant le début du suivi : Plus → Biens → « Bien déjà possédé ». Seuls le nom et la nature sont nécessaires ; la valeur estimée peut être saisie plus tard (« Indiquer la valeur »). Aucun effet sur les comptes.','Achat fait depuis : « Nouvel achat », ou « Sortie / Crédit » → « Investissements et biens » → Bien. S’il avait été saisi comme dépense, annulez d’abord la dépense.','Bien offert à l’association : « Entrée / Cotisation » → « Investissements et biens » → « Don d’un bien (en nature) ». Aucune somme n’entre ; sa valeur estimée compte dans le patrimoine.','Les boutons de la fiche dépendent de la situation du bien : « Paiement », « Achat finalisé » ou « Preuve », « Estimation », « Mettre en attente », « Reprendre », « Revendre », « Encaissement », « Abandonner ».']],
  ['sanction','Enregistrer ou régler une sanction',['Plus → Sanctions (ou le bouton « Amendes » de l’écran État).','« Nouvelle sanction » : choisissez dans le barème ({bareme}) ou saisissez un motif libre.','« Régler » quand le membre paie (ou « part sanctions » d’un remboursement). La pénalité de cotisation ({penalite} par mois en retard) est automatique.','« Annuler (décision AG) » si l’AG accepte un justificatif.']],
  ['depense','Dépenses et motifs',['« + Saisie » → « Sortie / Crédit » → « Autres dépenses » : choisissez le motif, ou « Autre » pour l’écrire.','Collation d’AG : choisissez l’hôte ; {collationHote} sont proposés.','« Dépense à prévoir » alimente les engagements, qui réduisent le « solde net après engagements » ; les tranches d’investissement à verser y figurent aussi.','Plus → Dépenses : « Payer » quand c’est réglé.','Cochez « Visée » une fois le visa du président ou du commissaire aux comptes obtenu.']],
- ['releve','Relevés de compte',['Au 30 juin et au 31 décembre, un rappel demande le solde réel de chaque compte (en retard après 15 jours).','Plus → Rapprochement → « Saisir un relevé », ou « + Saisie » → Relevé de compte : date, compte, solde réel, référence.','S’il y a un écart, expliquez-le ; « Enregistrer l’écart » le transforme en frais ou en entrée.','Si l’écart vient d’une saisie oubliée, ajoutez plutôt cette saisie.']],
+ ['releve','Relevés de compte',['Au 30 juin et au 31 décembre, un rappel demande le solde réel de chaque compte (en retard après 30 jours).','Plus → Rapprochement → « Saisir un relevé », ou « + Saisie » → Relevé de compte : date, compte, solde réel, référence.','S’il y a un écart, l’application demande de vérifier le montant ou de l’expliquer. Si vous insistez, vous pouvez enregistrer et expliquer plus tard : l’écart reste signalé en orange sur l’écran État et figure dans le fichier de situation.','Une fois l’écart expliqué, « Enregistrer l’écart » le transforme en frais ou en entrée.','Si l’écart vient d’une saisie oubliée, ajoutez plutôt cette saisie.']],
  ['reglages','Changer un réglage',['Plus → Paramètres → « Modifier » : nouvelle valeur, date d’effet, motif et référence de la décision.','Le changement apparaît au journal ; il ne modifie pas le passé, sauf la correction d’un solde d’ouverture.','Les motifs de dépense et d’entrée se modifient aussi dans Paramètres ; les écritures déjà saisies gardent leur libellé.','Les noms des membres et les motifs se modifient directement, sans décision.']],
  ['corriger','Corriger ou annuler une erreur',['Juste après un enregistrement, un message « Corriger » reste affiché quelques secondes : touchez-le.','Plus tard : onglet Journal → la ligne → Corriger (ou Annuler). Corriger existe aussi dans la fiche d’un membre, le détail d’un crédit et les dossiers d’investissement ou de bien.','Corriger ouvre le formulaire pré-rempli : modifiez, puis Enregistrer. L’ancienne ligne est alors marquée « annulée » (elle reste visible, barrée). Si vous fermez sans enregistrer, rien ne change.','Certaines lignes n’ont que « Annuler » (reprise de crédit, rachat, création ou avenant d’investissement, abandon, la plupart des lignes de biens, décisions de réglage, anciennes lignes de collation) : annulez, puis ressaisissez.','Si d’autres écritures en dépendent (paiement d’un crédit, d’une dépense prévue…), l’application le signale : annulez-les d’abord.','Rien ne s’efface jamais : c’est ce qui garantit la confiance de tous.']],
- ['partage','Envoyer l’état aux membres',['Écran État → « Message WhatsApp » → « Copier le message », puis collez-le dans le groupe.','« Fichier de situation (lecture seule) » produit une page avec l’état, les fiches des membres, les crédits spéciaux, les investissements, les biens et la liste des écritures, à envoyer par WhatsApp.','Pour que les membres consultent dans l’app : Plus → Sauvegarde → « Copier le texte de consultation (membres) », à poster dans le groupe.']],
+ ['partage','Envoyer l’état aux membres',['Écran État → « Fichier de situation (lecture seule) » : vérifiez vos données, touchez « Oui, j’ai vérifié », puis choisissez WhatsApp et le groupe. Si le partage ne s’ouvre pas, le fichier est enregistré : joignez-le au groupe.','Le fichier contient l’état, les fiches des membres, les crédits spéciaux, les investissements, les biens et la liste des écritures.','Sur la fiche de chaque membre, échéance de remboursement : vert au-delà de 180 jours, orange de 60 à 180 jours, rouge sous 60 jours.','Sept jours puis deux jours avant la date limite de cotisation, une alerte apparaît en haut de l’écran État : « Publier le rappel » publie aussitôt une photo montrant les membres à jour (✅) et ceux qui n’ont pas encore payé (⏳) ; « Publier à nouveau » reste proposé.','Pour que les membres consultent dans l’app : Plus → Sauvegarde → « Copier le texte de consultation (membres) », à poster dans le groupe.']],
  ['sauvegarde','Sauvegarder et restaurer',['Plus → Sauvegarde → « Sauvegarder (envoyer ou enregistrer) » : envoyez le fichier à vous-même (WhatsApp, Fichiers, iCloud). « Copier la sauvegarde (texte) » fait de même en texte.','Faites-le chaque semaine : les données sont uniquement sur ce téléphone.','« Restaurer en collant le texte » remplace toutes les données par celles d’un texte copié depuis un message. Dans « Options avancées » : restaurer un fichier, ou s’entraîner sur des données fictives (vos vraies données sont mises de côté).','Pendant la démonstration, ne touchez ni « Effacer les données » ni « Restaurer » : les vraies données mises de côté seraient perdues. Revenez avec « Quitter la démonstration ».']]];
 /* Le sujet ouvert en premier dépend de l'écran affiché. */
 function sujetCourant(){
@@ -697,7 +722,7 @@ function pasteGo(){
 /* ======================= Copie en texte : sauvegarde et consultation ======================= */
 function lectureSnapshot(){
  const s=JSON.parse(JSON.stringify(S));
- delete s.test;s.todo=[];s.demo=false;s.lastBackup=null;
+ delete s.test;delete s.rappels;s.todo=[];s.demo=false;s.lastBackup=null;
  s.lecture=true;s.lectureAu=U.asOf;s.lectureLe=new Date().toISOString();
  return JSON.stringify(s)}
 async function copyText(t,msg){
@@ -714,7 +739,7 @@ async function copyLecture(){
  if(S.lecture){toast('Vous êtes en mode consultation');return}
  await copyText(lectureSnapshot(),'Texte de consultation copié')}
 const HELP_LECTURE=[
- ['Lire la situation',['L’écran État montre le solde net, les 3 poches, le taux de liquidité, le solde à terme, le patrimoine total (s’il y a des biens) et les alertes.','Les petits boutons sous le titre mènent aux rubriques. Changez la date « au » pour voir la situation à un autre jour.','« Membres » : la fiche de chacun (cotisations mois par mois, crédits, investissements portés, sanctions). « Crédits » : crédits et calendrier des intérêts, crédits spéciaux, investissements et leurs échéances. « Journal » : tous les mouvements.','« Plus » : biens, sanctions, dépenses, rapprochement et règles appliquées.']],
+ ['Lire la situation',['L’écran État montre le solde net, les 3 comptes, le taux de liquidité, le solde à terme, le patrimoine total et les alertes.','Les petits boutons sous le titre mènent aux rubriques. Changez la date « au » pour voir la situation à un autre jour.','« Membres » : la fiche de chacun (cotisations mois par mois, crédits, investissements portés, sanctions). « Crédits » : crédits et calendrier des intérêts, crédits spéciaux, investissements et leurs échéances. « Journal » : tous les mouvements.','« Plus » : biens, sanctions, dépenses, rapprochement et règles appliquées.']],
  ['Mettre à jour la situation',['Quand le trésorier poste une nouvelle situation dans le groupe, touchez longuement le message et choisissez Copier.','Dans l’app : Plus → Mise à jour → « Coller la nouvelle situation », puis Importer.']],
  ['Installer l’app',['iPhone : ouvrir le lien dans Safari → Partager → « Sur l’écran d’accueil ».','Android : menu du navigateur → « Installer l’application » ou « Ajouter à l’écran d’accueil ».']],
  ['Pourquoi je ne peux rien modifier ?',['Vous êtes en mode consultation : seul le trésorier saisit les opérations. En cas d’erreur, signalez-la au trésorier.']]];
@@ -724,7 +749,7 @@ function openHelpLecture(){
 
 const HELP_VERIF=[
  ['Faire la vérification',['Enregistrez d’abord le fichier reçu sur WhatsApp (iPhone : Partager → « Enregistrer dans Fichiers » ; Android : télécharger).','« 1. Ancien fichier » : choisissez le dernier fichier déjà vérifié (la première fois, laissez vide).','« 2. Nouveau fichier » : choisissez le fichier à vérifier.','Gardez chaque fichier vérifié : il servira d’ancien fichier la fois suivante.']],
- ['Comprendre le résultat',['« Rien n’a été modifié dans le passé » : les anciennes écritures sont identiques.','« Premier contrôle » : le fichier est intact, mais sans ancien fichier le passé n’est pas comparé.','« Anciennes lignes intactes, points à examiner » : réglage modifié (demandez la décision), valeur d’un bien réévaluée, saisie tardive ou annulation d’une ancienne ligne.','« Anomalie » : ancienne ligne modifiée ou disparue, soldes d’ouverture modifiés, deux lignes au même numéro interne ou fichier retouché. Demandez des explications au trésorier.','« Les fichiers semblent inversés » : l’ancien porte une date plus récente que le nouveau.','« Relevés semestriels » : semestres complets, à saisir ou en retard, et écarts expliqués par le trésorier.']],
+ ['Comprendre le résultat',['« Rien n’a été modifié dans le passé » : les anciennes écritures sont identiques.','« Premier contrôle » : le fichier est intact, mais sans ancien fichier le passé n’est pas comparé.','« Anciennes lignes intactes, points à examiner » : réglage modifié (demandez la décision), valeur d’un bien réévaluée, saisie tardive ou annulation d’une ancienne ligne.','« Anomalie » : ancienne ligne modifiée ou disparue, soldes d’ouverture modifiés, deux lignes au même numéro interne ou fichier retouché. Demandez des explications au trésorier.','« Les fichiers semblent inversés » : l’ancien porte une date plus récente que le nouveau.','« Relevés semestriels » : semestres complets, à saisir ou en retard, écarts expliqués par le trésorier ou restant à expliquer.']],
  ['Pointer les relevés',['Prenez les relevés en agence (banque et Orange Money).','Cochez « Retrouvé sur le relevé » pour chaque mouvement retrouvé.','Saisissez les soldes lus : « conforme » ou « écart » s’affiche.','Votre saisie reste sur cet appareil, rattachée à ce fichier.']],
  ['Envoyer le compte rendu',['« Copier le compte rendu », puis collez-le dans le groupe.','« Tout effacer » retire les fichiers et votre saisie ; « Ouvrir l’application » revient à l’application.']],
  ['Retrouver cet écran',['Gardez le lien de cet écran dans une discussion avec vous-même : l’icône posée sur l’écran d’accueil peut ouvrir l’application normale.']]];
@@ -845,49 +870,66 @@ function vMotifs(){return ['sortie','entree'].map(s=>'<h3>'+(s==='sortie'?'Motif
 function semestres(asOf){const L=[];for(let y=+S.ouverture.date.slice(0,4);y<2200;y++)for(const d of [y+'-06-30',y+'-12-31']){if(!(d<=asOf))return L;if(d>=S.ouverture.date)L.push(d)}return L}
 const prochainSemestre=asOf=>{const t=asOf>S.ouverture.date?asOf:S.ouverture.date,y=+t.slice(0,4);return [y+'-06-30',y+'-12-31',(y+1)+'-06-30'].find(d=>d>=t)};
 const ecartJours=(a,b)=>Math.round((new Date(b)-new Date(a))/864e5);
-function suiviReleves(asOf){const R=live(asOf).filter(e=>e.t==='releve');return semestres(asOf).map(d=>{const manque=POCHES.filter(p=>!R.some(e=>e.poche===p.id&&Math.abs(ecartJours(d,e.date))<=7));return{date:d,manque,retard:manque.length>0&&ecartJours(d,asOf)>15}})}
+function suiviReleves(asOf){const R=live(asOf).filter(e=>e.t==='releve');return semestres(asOf).map(d=>{const manque=POCHES.filter(p=>!R.some(e=>e.poche===p.id&&Math.abs(ecartJours(d,e.date))<=7));return{date:d,manque,retard:manque.length>0&&ecartJours(d,asOf)>30}})}
 const etatSemestre=s=>!s.manque.length?'complet':(s.retard?'en retard : ':'à saisir : ')+s.manque.length+' sur '+POCHES.length;
 const puceSemestre=s=>'<span class="chip '+(!s.manque.length?'ok':s.retard?'er':'wa')+'">'+etatSemestre(s)+'</span>';
 const alertesReleves=asOf=>suiviReleves(asOf).filter(s=>s.manque.length).map(s=>'<div class="alert'+(s.retard?' er':'')+'">📋 Relevés au <b>'+fd(s.date)+'</b> à saisir : '+s.manque.map(p=>p.nom).join(', ')+(s.retard?' — en retard':'')+'<br><button class="btn sm" style="margin-top:6px" data-act="form" data-type="releve" data-date="'+s.date+'" data-poche="'+s.manque[0].id+'">Saisir</button></div>').join('');
 function vSemestres(asOf){const L=suiviReleves(asOf);
  if(!L.length)return '<div class="card"><p class="mu">Premiers relevés semestriels attendus au '+fd(prochainSemestre(asOf))+'.</p></div>';
  return '<div class="card"><h2>Relevés semestriels</h2>'+L.slice().reverse().map(s=>'<div class="rw"><span>Au '+fd(s.date)+'</span>'+puceSemestre(s)+'</div>').join('')+'</div>'}
-const ecartsReleves=asOf=>live(asOf).filter(e=>e.t==='releve'&&e.ecart);
+/* Explication d'un écart : saisie avec le relevé, ou ajoutée ensuite. */
+function explicationDe(r){const x=live().filter(e=>e.t==='releve_explication'&&e.cible===r.id).pop();return x?x.explication:(r.explication||'')}
+const signe=n=>(n>0?'+':'')+fmt(n);
+const ecartActuel=r=>r.soldeReel-soldes(r.date)[r.poche];
+const aExpliquer=r=>!explicationDe(r)&&ecartActuel(r)!==0;
+function demanderEcart(poche,reel,calc,rappel){const f=$('#f'),b=document.createElement('div');b.className='confirme';b.setAttribute('role','alertdialog');
+ const l=(a,x,c)=>'<div class="mrow"><span>'+a+'</span><span class="num'+(c||'')+'">'+x+'</span></div>';
+ b.innerHTML='<h3>⚠ Écart constaté sur '+pNom(poche)+'</h3><div>'+l('Solde du relevé',fmt(reel))+l('Solde de l’application',fmt(calc))+l('<b>Écart</b>',signe(reel-calc),' neg')+'</div>'+(rappel?'<div class="hintbox wa"><b>Sans explication, cet écart :</b><ul class="rules"><li>restera signalé en orange sur l’écran État ;</li><li>figurera dans le fichier de situation ;</li><li>pourra être expliqué dans « Plus → Rapprochement ».</li></ul></div>':'<p class="mu">Vérifiez le montant lu sur le relevé, ou expliquez la différence.</p>')+'<div class="choix"><button type="button" class="btn" data-act="ecartRevoir">Vérifier ma saisie</button><button type="button" class="btn pri" data-act="ecartExpliquer">Expliquer maintenant</button>'+(rappel?'<button type="button" class="btn" data-act="ecartPlusTard">Enregistrer, expliquer plus tard</button>':'')+'</div>';
+ f.style.display='none';f.after(b);$('#err').textContent='';$('#sheet .sheetfoot').style.display='none';$('#sheet .sheetbody').scrollTop=0}
+function fermerDemande(){const b=$('#sheet .confirme');if(!b)return;b.remove();$('#f').style.display='';$('#sheet .sheetfoot').style.display=''}
+const ecartsOuverts=asOf=>live(asOf).filter(e=>e.t==='releve'&&aExpliquer(e));
+/* Sur l’écran État, une pastille remplace le bandeau. */
+function pastilleEcart(){if(S.lecture)return '';const L=ecartsOuverts();if(!L.length)return '';const e=L[0];
+ return '<button class="pastille" data-act="expliquer" data-id="'+e.id+'">⚠ '+(L.length>1?L.length+' écarts':'Écart '+signe(ecartActuel(e)))+' ›</button>'}
+/* Les écarts non expliqués figurent dans le fichier de situation. */
+function blocEcarts(asOf){const L=ecartsOuverts(asOf);return L.length?'<div class="alert er"><b>⚠ Écarts de relevés non expliqués</b><br>'+L.map(e=>pNom(e.poche)+' au '+fd(e.date)+' : '+signe(ecartActuel(e))).join('<br>')+'</div>':''}
+const ecartsReleves=asOf=>live(asOf).filter(e=>e.t==='releve'&&(e.ecart||aExpliquer(e)));
+const montantEcart=e=>signe(e.ecart||ecartActuel(e));
+const suiteEcart=e=>explicationDe(e)||(ecartActuel(e)?'à expliquer':'résolu par des saisies');
 function vfSemestres(X){return avecDonnees(X.b.d,()=>{const L=suiviReleves(X.b.au),E=ecartsReleves(X.b.au);if(!L.length&&!E.length)return '';
- return '<div class="card"><h2>Relevés semestriels</h2>'+L.map(s=>'<div class="rw"><span>Au '+fd(s.date)+(s.manque.length?'<br><small>manque : '+s.manque.map(p=>p.nom).join(', ')+'</small>':'')+'</span>'+puceSemestre(s)+'</div>').join('')+E.map(e=>'<p class="vf-n">⚠ Écart '+(e.ecart>0?'+':'')+fmt(e.ecart)+' sur '+pNom(e.poche)+' au '+fd(e.date)+' : '+esc(e.explication||'sans explication')+'</p>').join('')+'</div>'})}
+ return '<div class="card"><h2>Relevés semestriels</h2>'+L.map(s=>'<div class="rw"><span>Au '+fd(s.date)+(s.manque.length?'<br><small>manque : '+s.manque.map(p=>p.nom).join(', ')+'</small>':'')+'</span>'+puceSemestre(s)+'</div>').join('')+E.map(e=>'<p class="vf-n">⚠ Écart '+montantEcart(e)+' sur '+pNom(e.poche)+' au '+fd(e.date)+' : '+esc(suiteEcart(e))+'</p>').join('')+'</div>'})}
 function lignesSemestres(X){return avecDonnees(X.b.d,()=>{const L=suiviReleves(X.b.au),E=ecartsReleves(X.b.au);if(!L.length&&!E.length)return [];
- return ['','Relevés semestriels :'].concat(L.map(s=>'• au '+fd(s.date)+' : '+etatSemestre(s)),E.map(e=>'• écart '+(e.ecart>0?'+':'')+fmt(e.ecart)+', '+pNom(e.poche)+' au '+fd(e.date)+' : '+(e.explication||'sans explication')))})}
+ return ['','Relevés semestriels :'].concat(L.map(s=>'• au '+fd(s.date)+' : '+etatSemestre(s)),E.map(e=>'• écart '+montantEcart(e)+', '+pNom(e.poche)+' au '+fd(e.date)+' : '+suiteEcart(e)))})}
 
 /* ======================= Mémo de la version ======================= */
-const MEMOKEY='ajlec_treso_memo_v1',MEMO_VERSION='1.4';
+const MEMOKEY='ajlec_treso_memo_v1',MEMO_VERSION='1.4.1';
 function memoVu(){try{return localStorage.getItem(MEMOKEY)===MEMO_VERSION}catch(e){return true}}
 function marquerMemo(){try{localStorage.setItem(MEMOKEY,MEMO_VERSION)}catch(e){}}
 const MEMO=[
- ['Ce qui change',['« + Saisie » : « Entrée / Cotisation » et « Sortie / Crédit », rangées par catégories, avec des motifs.','Collation d’AG : une dépense versée à l’hôte ({collationHote}). L’onglet Collation disparaît.','Précision facultative à côté du motif ; motifs modifiables dans Paramètres.','Dons en nature : un bien ou un investissement offert à l’association.','Relevés de chaque compte au 30 juin et au 31 décembre, avec rappel ; tout écart est expliqué.','Intérêt exact le jour d’échéance et corrections plus sûres.']],
- ['L’écran État',['Solde net en caisse, les 3 comptes (Orange Money, compte courant, compte épargne), liquidité, alertes et position de l’association.','Les petits boutons mènent aux membres, crédits, investissements, biens, dépenses et amendes. La date « au » montre la situation à un autre jour.','En bas : message WhatsApp et fichier de situation pour les membres.']],
- ['Saisir avec « + Saisie »',['« Entrée / Cotisation » s’ouvre sur la cotisation ; autres catégories : investissements et biens (dont les dons en nature), autres entrées.','« Sortie / Crédit » s’ouvre sur le crédit classique ; autres catégories : investissements et biens, autres dépenses.','Puis : transfert entre comptes, relevé de compte, et sans mouvement d’argent : dépense à prévoir, bien déjà possédé, sanction et annulation.']],
- ['Cotisations et membres',['{cotisation} par mois et par membre, avant le 2ᵉ dimanche ; pénalité de {penalite} par mois en retard.','« Membres » : la fiche de chacun (cotisations mois par mois, crédits, investissements, sanctions).']],
- ['Crédits',['Crédit classique jusqu’à {plafond}, à {taux} par mois ; au-delà : crédit spécial, sur décision d’AG.','Remboursement : capital, intérêts et sanctions ; le jour d’échéance, saisissez d’abord le capital.','Rachat : le nouveau crédit solde l’ancien ; le membre reçoit la différence.']],
- ['Investissements et biens',['Investissement : capital, bénéfice et échéancier ; fonds versés en une fois ou en tranches ; « Paiement reçu » à chaque retour.','Biens : achat, preuve, estimation, revente ; le patrimoine total ajoute leur valeur au solde à terme.']],
- ['Dépenses',['Chaque dépense a un motif ; « Dépense à prévoir », puis « Payer » quand elle est réglée.','Réserve minimale de caisse : {reserve}.']],
- ['Sanctions',['Barème ou motif libre ; « Régler » quand le membre paie ; l’AG peut annuler une sanction.']],
- ['Relevés de compte',['Au 30 juin et au 31 décembre, saisissez le solde réel de chaque compte : l’application affiche l’écart.','Expliquez l’écart, puis « Enregistrer l’écart ». Rappel dès la date, en retard après 15 jours.']],
- ['Corriger ou annuler',['Rien ne s’efface : « Corriger » reprend la saisie, « Annuler » barre la ligne. Si d’autres lignes en dépendent, l’application le dit.']],
- ['Partager, sauvegarder, régler',['Plus → Sauvegarde chaque semaine ; texte de consultation pour les membres.','Plus → Paramètres : réglages par décision datée, motifs, noms des membres.','Le bouton « ? » en haut de chaque écran ouvre l’aide.']]];
+ ['En bref',['L’application tient la trésorerie de l’AJLEC : les mouvements d’argent, les soldes et ce que chacun doit.','Elle fonctionne sans internet ; les données restent sur ce téléphone.','À chaque rapport communiqué, le commissaire aux comptes doit en vérifier les données.']],
+ ['La situation',['Solde net en caisse et solde des 3 comptes (Orange Money, compte courant, compte épargne), à la date de votre choix.','Taux de liquidité, solde à terme, patrimoine et réserve minimale de caisse ({reserve}).','Alertes : cotisations impayées, échéances proches ou dépassées, relevés à saisir, sauvegarde à faire.']],
+ ['Les saisies (bouton « + Saisie »)',['Entrées : cotisations, remboursements, règlements de sanctions, retours d’investissement, ventes de biens, dons et autres recettes.','Sorties : crédits, investissements, achats de biens et dépenses avec leur motif, dont la collation d’AG versée à l’hôte ({collationHote}).','Aussi : transferts entre comptes, dépenses à prévoir et biens déjà possédés.']],
+ ['Cotisations et membres',['{cotisation} par mois et par membre, au plus tard le 2ᵉ dimanche du mois ; pénalité automatique de {penalite} par mois en retard.','Chaque membre a sa fiche : cotisations, crédits, investissements et sanctions. Un retard de cotisation est signalé.']],
+ ['Crédits',['Crédit classique jusqu’à {plafond}, à {taux} par mois ; au-delà, crédit spécial sur décision d’AG.','L’application calcule les intérêts à chaque date butoir, suit les remboursements et gère les rachats.','Sur la fiche de chaque membre, ses échéances de remboursement apparaissent en vert, orange ou rouge.']],
+ ['Investissements et biens',['Pour chaque investissement : les fonds versés, le bénéfice attendu, l’échéancier et les paiements reçus.','Pour chaque bien : achat ou don, preuve, estimation et revente.']],
+ ['Sanctions',['Sanctions du barème ou libres, réglées par le membre ou annulées sur décision d’AG.']],
+ ['Relevés de compte',['Au 30 juin et au 31 décembre, l’application demande le solde réel de chaque compte et le compare au sien.','En cas d’écart, elle demande de vérifier le montant ou de l’expliquer. Tant qu’il n’est pas expliqué, il reste en orange sur l’écran État et figure dans le fichier de situation.']],
+ ['Journal et corrections',['Tout est inscrit au journal. Rien ne s’efface : une écriture se corrige ou s’annule, et la trace reste.']],
+ ['Partage, sauvegarde et réglages',['L’application prépare le fichier de situation, qui est le rapport à communiquer, et le texte de consultation pour les membres.','Avant de produire le fichier de situation, elle demande de confirmer que les données sont vérifiées.','Sept jours puis deux jours avant la date limite de cotisation, une alerte permet de publier un rappel en photo d’un seul toucher.','Sauvegardez vos données chaque semaine. Les réglages se changent par décision datée.','Le bouton « ? » en haut de chaque écran explique comment faire.']]];
 function openMemo(){$('#sheet').classList.remove('saisie');
- $('#sheet').innerHTML='<div class="sheetbox" role="dialog" aria-modal="true"><div class="sheethead"><h2>Ce que fait l’application</h2><button class="btn" data-act="closeSheet">Fermer</button></div><div class="sheetbody"><p class="mu">Version '+VERSION+' — faites défiler avec le doigt.</p>'+MEMO.map(s=>'<h3>'+s[0]+'</h3><ul class="rules">'+s[1].map(l=>'<li>'+chiffres(l)+'</li>').join('')+'</ul>').join('')+'<p class="mu">À relire dans « Plus » → « Nouveautés et fonctions ».</p></div><div class="sheetfoot"><button class="btn pri" data-act="closeSheet">J’ai lu</button></div></div>';
+ $('#sheet').innerHTML='<div class="sheetbox" role="dialog" aria-modal="true"><div class="sheethead"><h2>Ce que fait l’application</h2><button class="btn" data-act="closeSheet">Fermer</button></div><div class="sheetbody"><p class="mu">Version '+VERSION+' — faites défiler avec le doigt.</p>'+MEMO.map(s=>'<h3>'+s[0]+'</h3><ul class="rules">'+s[1].map(l=>'<li>'+chiffres(l)+'</li>').join('')+'</ul>').join('')+'<p class="mu">À relire dans « Plus » → « Mémo ».</p></div><div class="sheetfoot"><button class="btn pri" data-act="closeSheet">J’ai lu</button></div></div>';
  $('#sheet').classList.add('open');SH=null}
 
 const FORMS={
  cotisation:pre=>({title:'Cotisation',
   init:()=>({date:pre.date||U.asOf,membre:pre.membre||S.membres[0].id,montant:pre.montant!=null?pre.montant:regl('cotisation',U.asOf),poche:pre.poche||'om',ref:pre.ref||''}),
-  body:v=>FLD.date('date','Date du versement',v.date)+FLD.sel('membre','Membre',optM(),v.membre)+FLD.num('montant','Montant (F)',v.montant)+FLD.sel('poche','Poche',optP(),v.poche)+FLD.txt('ref','Référence / preuve (OM, virement)',v.ref),
+  body:v=>FLD.date('date','Date du versement',v.date)+FLD.sel('membre','Membre',optM(),v.membre)+FLD.num('montant','Montant (F)',v.montant)+FLD.sel('poche','Compte',optP(),v.poche)+FLD.txt('ref','Référence / preuve (OM, virement)',v.ref),
   hint:v=>{const tot=cotCum(v.membre,FAR)+(+v.montant||0),{n,r}=moisCouverts(tot);
-   return hb(n>0?'Après ce versement, '+esc(memNom(v.membre))+' est couvert jusqu’à <b>'+mLabel(addKey(S.params.debutSuivi,n-1))+'</b> ('+n+' mois depuis '+mLabel(S.params.debutSuivi)+'), reste '+fmt(r)+'.':'Aucun mois complet couvert (cumul '+fmt(tot)+').')+(v.date&&v.date<S.ouverture.date?hb('Date avant l’ouverture ('+fd(S.ouverture.date)+') : l’argent est déjà dans le solde initial, aucun effet sur les poches.','wa'):'')},
+   return hb(n>0?'Après ce versement, '+esc(memNom(v.membre))+' est couvert jusqu’à <b>'+mLabel(addKey(S.params.debutSuivi,n-1))+'</b> ('+n+' mois depuis '+mLabel(S.params.debutSuivi)+'), reste '+fmt(r)+'.':'Aucun mois complet couvert (cumul '+fmt(tot)+').')+(v.date&&v.date<S.ouverture.date?hb('Date avant l’ouverture ('+fd(S.ouverture.date)+') : l’argent est déjà dans le solde initial, aucun effet sur les comptes.','wa'):'')},
   save:v=>{if(!v.date)return{err:'Indiquez la date.'};if(!(v.montant>0))return{err:'Indiquez un montant.'};return{ev:[{t:'cotisation',date:v.date,membre:v.membre,montant:+v.montant,poche:v.poche,ref:v.ref}]}}}),
  remboursement:pre=>({title:'Remboursement de crédit',
   init:()=>({date:pre.date||U.asOf,creditId:pre.creditId||pre.credit||(openCredits()[0]||{}).id||'',capital:pre.capital!=null?pre.capital:'',interets:pre.interets!=null?pre.interets:'',sanctions:pre.sanctions!=null?pre.sanctions:'',poche:pre.poche||'om',ref:pre.ref||''}),
-  body:v=>FLD.sel('creditId','Crédit',creditsPayables().map(c=>[c.id,memNom(c.membre)+' — capital '+fmt(c.capital)]),v.creditId)+FLD.date('date','Date du versement',v.date)+FLD.num('capital','Part capital (F)',v.capital)+FLD.num('interets','Part intérêts (F)',v.interets)+FLD.num('sanctions','Part sanctions (F)',v.sanctions)+FLD.sel('poche','Poche',optP(),v.poche)+FLD.txt('ref','Référence / preuve',v.ref),
+  body:v=>FLD.sel('creditId','Crédit',creditsPayables().map(c=>[c.id,memNom(c.membre)+' — capital '+fmt(c.capital)]),v.creditId)+FLD.date('date','Date du versement',v.date)+FLD.num('capital','Part capital (F)',v.capital)+FLD.num('interets','Part intérêts (F)',v.interets)+FLD.num('sanctions','Part sanctions (F)',v.sanctions)+FLD.sel('poche','Compte',optP(),v.poche)+FLD.txt('ref','Référence / preuve',v.ref),
   hint:v=>{const d=v.date||U.asOf,c=creditPaiement(v.creditId,d,+v.capital||0);if(!c)return hb('Aucun crédit en cours à cette date.','wa');
    const t=(+v.capital||0)+(+v.interets||0)+(+v.sanctions||0),du=Math.max(0,c.intDu);
    return hb('À la date indiquée : capital restant <b>'+fmt(c.capital)+'</b> · intérêts dus <b>'+fmt(du)+'</b> · sanctions dues '+fmt(dueSanc(c.membre,d,lignesHorsCorrection(d)))+'.<br>Total encaissé : <b>'+fmt(t)+'</b>.')+
@@ -905,11 +947,11 @@ const FORMS={
    return{ev:[{t:'remboursement',date:v.date,creditId:c.id,membre:c.membre,capital:cap,interets:int,sanctions:san,poche:v.poche,ref:v.ref}]}}}),
  remboursement_report:pre=>({title:'Remboursement non ventilé (report)',
   init:()=>({date:pre.date||U.asOf,membre:pre.membre||S.membres[0].id,montant:pre.montant!=null?pre.montant:'',poche:pre.poche||'om',libelle:pre.libelle||'Remboursement crédit (report, non ventilé)'}),
-  body:v=>FLD.date('date','Date',v.date)+FLD.sel('membre','Membre',optM(),v.membre)+FLD.num('montant','Montant encaissé (F)',v.montant)+FLD.sel('poche','Poche',optP(),v.poche)+FLD.txt('libelle','Libellé',v.libelle),
+  body:v=>FLD.date('date','Date',v.date)+FLD.sel('membre','Membre',optM(),v.membre)+FLD.num('montant','Montant encaissé (F)',v.montant)+FLD.sel('poche','Compte',optP(),v.poche)+FLD.txt('libelle','Libellé',v.libelle),
   save:v=>{if(!v.date||!(v.montant>0))return{err:'Date et montant obligatoires.'};return{ev:[{t:'remboursement_report',date:v.date,membre:v.membre,montant:+v.montant,poche:v.poche,libelle:v.libelle}]}}}),
  credit:pre=>({title:'Crédit classique',
   init:()=>({date:pre.date||U.asOf,membre:pre.membre||S.membres[0].id,capital:pre.capital!=null?pre.capital:'',poche:pre.poche||'courant',taux:pre.taux!=null?+(pre.taux*100).toFixed(2):regl('taux',U.asOf)*100,echeance:pre.echeanceFinale||'',refAG:pre.refAG||'',collationIds:pre.collationIds||[],refCol:pre.refCol||''}),
-  body:v=>FLD.sel('membre','Membre',optM(),v.membre,true)+FLD.date('date','Date d’octroi',v.date)+FLD.num('capital','Capital accordé (F)',v.capital)+FLD.sel('poche','Poche de décaissement',optP(),v.poche)+FLD.num('taux','Taux mensuel (%)',v.taux)+
+  body:v=>FLD.sel('membre','Membre',optM(),v.membre,true)+FLD.date('date','Date d’octroi',v.date)+FLD.num('capital','Capital accordé (F)',v.capital)+FLD.sel('poche','Compte de décaissement',optP(),v.poche)+FLD.num('taux','Taux mensuel (%)',v.taux)+
    '<div class="f"><label for="echeance">Échéance finale</label><input id="echeance" name="echeance" type="date" value="'+esc(v.echeance||addMonths(v.date,regl('duree',v.date)))+'"'+(v.echeance?'':' data-auto="1"')+'><small>Par défaut : octroi + '+regl('duree',v.date)+' mois. À modifier si l’AG a validé une autre durée.</small></div>'+FLD.txt('refAG','Décision (AG / Bureau) — référence ou date',v.refAG,'Plafond en vigueur : '+fmt(regl('plafond',v.date))+'. Au-delà : crédit spécial.'),
   dyn:v=>{const st=memStat(v.membre,v.date||U.asOf);let h='';
    if(st.cr.some(c=>!(SH&&SH.corr&&c.id===SH.corr.creditId)))h+=hb('⚠ '+esc(memNom(v.membre))+' a déjà un crédit en cours (art. 25-6). Pour le remplacer, utilisez « Rachat ».','wa');
@@ -927,7 +969,7 @@ const FORMS={
    return{ev:[ligne]}}}),
  rachat:pre=>({title:'Rachat de crédit',
   init:()=>({date:pre.date||U.asOf,creditId:pre.creditId||pre.credit||(openCredits()[0]||{}).id||'',capital:'',poche:'courant',echeance:'',refAG:''}),
-  body:v=>FLD.sel('creditId','Crédit à racheter',openCredits().map(c=>[c.id,memNom(c.membre)+' — capital '+fmt(c.capital)]),v.creditId)+FLD.date('date','Date du rachat',v.date)+FLD.num('capital','Nouveau capital (F)',v.capital)+FLD.sel('poche','Poche de décaissement',optP(),v.poche)+
+  body:v=>FLD.sel('creditId','Crédit à racheter',openCredits().map(c=>[c.id,memNom(c.membre)+' — capital '+fmt(c.capital)]),v.creditId)+FLD.date('date','Date du rachat',v.date)+FLD.num('capital','Nouveau capital (F)',v.capital)+FLD.sel('poche','Compte de décaissement',optP(),v.poche)+
    '<div class="f"><label for="echeance">Échéance finale du nouveau crédit</label><input id="echeance" name="echeance" type="date" value="'+esc(v.echeance||addMonths(v.date,regl('duree',v.date)))+'"'+(v.echeance?'':' data-auto="1"')+'></div>'+FLD.txt('refAG','Décision (AG / Bureau)',v.refAG),
   hint:v=>{const c=creditPaiement(v.creditId,v.date||U.asOf,Infinity);if(!c)return '';const dette=c.capital+c.intDu,net=(+v.capital||0)-dette;
    if(c.intDu<0)return hb(fmt(-c.intDu)+' d’intérêts déjà encaissés ne sont pas dus : corrigez d’abord ce remboursement (Journal → Corriger).','wa');
@@ -947,7 +989,7 @@ const FORMS={
    return{ev:[{t:'sanction',date:v.date,membre:v.membre,motif:mo,montant:+v.montant,source:b?'barème':'libre',refAG:v.refAG}]}}}),
  sanction_reglement:pre=>({title:'Règlement de sanctions',
   init:()=>({date:pre.date||U.asOf,membre:pre.membre||S.membres[0].id,montant:pre.montant!=null?pre.montant:'',poche:pre.poche||'om'}),
-  body:v=>FLD.date('date','Date',v.date)+FLD.sel('membre','Membre',optM(),v.membre)+FLD.num('montant','Montant payé (F)',v.montant)+FLD.sel('poche','Poche',optP(),v.poche),
+  body:v=>FLD.date('date','Date',v.date)+FLD.sel('membre','Membre',optM(),v.membre)+FLD.num('montant','Montant payé (F)',v.montant)+FLD.sel('poche','Compte',optP(),v.poche),
   hint:v=>hb('Sanctions dues par '+esc(memNom(v.membre))+' : <b>'+fmt(sanctionsRestantes(v))+'</b>.'),
   save:v=>{if(!(v.montant>0))return{err:'Indiquez le montant.'};if(v.montant>sanctionsRestantes(v))return{err:'Montant supérieur aux sanctions dues ('+fmt(sanctionsRestantes(v))+').'};return{ev:[{t:'sanction_reglement',date:v.date,membre:v.membre,montant:+v.montant,poche:v.poche}]}}}),
  sanction_annulation:pre=>({title:'Annuler une sanction (décision AG)',
@@ -983,15 +1025,19 @@ const FORMS={
   body:v=>{const L=collations(FAR,lignesHorsCorrection(FAR)).filter(c=>c.statut==='due');return FLD.sel('cible','Dette',L.length?L.map(c=>[c.cid,memNom(c.debiteur)+' → '+memNom(c.hote)+' — '+fmt(c.montant)+' ('+fd(c.date)+')']):[['','Aucune dette'] ],v.cible)+FLD.date('date','Date du paiement',v.date)},
   save:v=>{if(!v.cible)return{err:'Aucune dette sélectionnée.'};return{ev:[{t:'collation_payee',date:v.date,cible:v.cible}]}}}),
  releve:pre=>({title:'Relevé de compte',
-  init:()=>({date:pre.date||U.asOf,poche:pre.poche||'courant',soldeReel:pre.soldeReel!=null?pre.soldeReel:'',reference:pre.reference||'',explication:pre.explication||''}),
-  body:v=>FLD.date('date','Date du relevé',v.date)+FLD.sel('poche','Compte',optP(),v.poche)+FLD.num('soldeReel','Solde réel (F)',v.soldeReel)+FLD.txt('reference','Référence du relevé (facultatif)',v.reference)+FLD.txt('explication','Explication de l’écart',v.explication,'Obligatoire s’il y a un écart.'),
-  hint:v=>{if(!v.date||v.soldeReel==='')return '';const c=soldes(v.date)[v.poche],e=(+v.soldeReel)-c;return hb('Solde calculé par l’app : <b>'+fmt(c)+'</b> · écart : <b>'+(e>0?'+':'')+fmt(e)+'</b>',e?'wa':'')},
+  init:()=>({date:pre.date||U.asOf,poche:pre.poche||'courant',soldeReel:pre.soldeReel!=null?pre.soldeReel:'',reference:pre.reference||'',explication:pre.id?explicationDe(pre):''}),
+  body:v=>FLD.date('date','Date du relevé',v.date)+FLD.sel('poche','Compte',optP(),v.poche)+FLD.num('soldeReel','Solde réel (F)',v.soldeReel)+FLD.txt('reference','Référence du relevé (facultatif)',v.reference)+FLD.txt('explication','Explication de l’écart',v.explication,'S’il y a un écart : maintenant ou plus tard.'),
+  hint:v=>{if(!v.date||v.soldeReel==='')return '';const c=soldes(v.date)[v.poche],e=(+v.soldeReel)-c;return hb('Solde calculé par l’app : <b>'+fmt(c)+'</b> · écart : <b>'+signe(e)+'</b>',e?'wa':'')},
   save:v=>{if(v.soldeReel===''||v.soldeReel==null)return{err:'Indiquez le solde réel.'};if(!v.date)return{err:'Indiquez la date.'};
    const k=SH&&SH.corr&&SH.corr.t==='releve'?SH.corr:null,meme=k&&k.soldeReel===+v.soldeReel&&k.date===v.date&&k.poche===v.poche;
    /* Corriger sans changer date, compte ni solde garde l'écart constaté à l'époque. */
-   const e=meme?(k.ecart||0):(+v.soldeReel)-soldes(v.date)[v.poche],x=(v.explication||'').trim(),ref=(v.reference||'').trim();
-   if(e&&!x)return{err:'Écart de '+(e>0?'+':'')+fmt(e)+' : expliquez-le avant d’enregistrer.'};
-   return{ev:[Object.assign({t:'releve',date:v.date,poche:v.poche,soldeReel:+v.soldeReel},ref?{reference:ref}:{},e&&x?{ecart:e,explication:x}:{})]}}}),
+   const calc=soldes(v.date)[v.poche],e=meme?(k.ecart||0):(+v.soldeReel)-calc,x=(v.explication||'').trim(),ref=(v.reference||'').trim();
+   if(e&&!x&&!meme&&!SH.plusTard){SH.essais=(SH.essais||0)+1;demanderEcart(v.poche,+v.soldeReel,calc,SH.essais>1);return{attente:true}}
+   return{ev:[Object.assign({t:'releve',date:v.date,poche:v.poche,soldeReel:+v.soldeReel},ref?{reference:ref}:{},e?{ecart:e}:{},e&&x?{explication:x}:{})]}}}),
+ releve_explication:pre=>({title:'Expliquer l’écart',
+  init:()=>({cible:pre.cible,explication:pre.explication||''}),
+  body:v=>{const r=S.journal.find(e=>e.id===v.cible),c=soldes(r.date)[r.poche];return hb(pNom(r.poche)+' au '+fd(r.date)+' : relevé <b>'+fmt(r.soldeReel)+'</b>, application <b>'+fmt(c)+'</b>, écart <b>'+signe(r.soldeReel-c)+'</b>.','wa')+FLD.txt('explication','Raison de l’écart',v.explication,'Exemple : frais Orange Money non saisis.')},
+  save:v=>{const x=(v.explication||'').trim();if(!x)return{err:'Écrivez la raison de l’écart.'};return{ev:[{t:'releve_explication',date:todayISO()>U.asOf?todayISO():U.asOf,cible:v.cible,explication:x}]}}}),
  annuler:pre=>({title:'Annuler une écriture',
   init:()=>({motif:''}),
   body:v=>{const e=S.journal.find(x=>x.id===pre.id),d=desc(e);return '<p>Vous allez annuler : <b>'+esc(d.ti)+'</b> du '+fd(e.date)+'.</p><p class="mu">La ligne reste visible dans le journal, marquée « annulée ».</p>'+FLD.txt('motif','Motif de l’annulation',v.motif)},
@@ -1061,7 +1107,7 @@ const aujourdhui=()=>todayISO()>U.asOf?todayISO():U.asOf;
 Object.assign(FORMS,{
  invest:pre=>({title:'Nouvel investissement',lie:(el,v)=>{$('#zp').hidden=!!(v.tranches||'').trim();lierTermes(el,v)},
   init:()=>({tranches:'',membre:S.membres[0].id,porteurNom:'',projet:'',date:U.asOf,capital:'',poche:'courant',benefice:'',taux:'',base:'benefice',nb:12,premiere:addMonths(U.asOf,1),montantEch:'',lignes:'',lignesAuto:true,conditions:'',refAG:''}),
-  body:v=>FLD.sel('membre','Porteur du projet',optM().concat([['','Autre personne']]),v.membre)+FLD.txt('porteurNom','Nom (seulement pour « Autre personne »)',v.porteurNom)+FLD.txt('projet','Projet',v.projet)+FLD.date('date','Date de remise des fonds (début du projet)',v.date)+FLD.num('capital','Capital investi (F)',v.capital)+zone('tranches','Versements en tranches (une ligne : date puis montant)',v.tranches,3,'Vide : versement unique. En tranches : aucune somme ne sort maintenant, chaque versement s’enregistre ensuite.')+'<div id="zp"'+((v.tranches||'').trim()?' hidden':'')+'>'+FLD.sel('poche','Poche de décaissement',optP(),v.poche)+'</div>'+champTaux(v)+champsEch(v)+zone('conditions','Conditions particulières (facultatif)',v.conditions,2)+FLD.txt('refAG','Décision — référence ou date (obligatoire)',v.refAG),
+  body:v=>FLD.sel('membre','Porteur du projet',optM().concat([['','Autre personne']]),v.membre)+FLD.txt('porteurNom','Nom (seulement pour « Autre personne »)',v.porteurNom)+FLD.txt('projet','Projet',v.projet)+FLD.date('date','Date de remise des fonds (début du projet)',v.date)+FLD.num('capital','Capital investi (F)',v.capital)+zone('tranches','Versements en tranches (une ligne : date puis montant)',v.tranches,3,'Vide : versement unique. En tranches : aucune somme ne sort maintenant, chaque versement s’enregistre ensuite.')+'<div id="zp"'+((v.tranches||'').trim()?' hidden':'')+'>'+FLD.sel('poche','Compte de décaissement',optP(),v.poche)+'</div>'+champTaux(v)+champsEch(v)+zone('conditions','Conditions particulières (facultatif)',v.conditions,2)+FLD.txt('refAG','Décision — référence ou date (obligatoire)',v.refAG),
   hint:v=>{const c=+v.capital||0,b=+v.benefice||0;if(!c)return '';let h='Total à recevoir : <b>'+fmt(c+b)+'</b>';const r=lireLignes(v.lignes);
    if(r.lignes&&r.lignes.length){const t=lireLignes(v.tranches).lignes,m=rendementMensuel(c,v.date,r.lignes,t&&t.length?t:null);if(m!=null)h+='<br>Rendement équivalent : environ <b>'+pctF(m,1)+'</b> par mois sur le capital restant (indicatif).'}
    const E=etat(v.date||U.asOf),sortie=v.date>=S.ouverture.date?c:0,aT=E.patrimoine-sortie+c+b,res=aT?(E.net-sortie-E.engTot)/aT:0;
@@ -1076,7 +1122,7 @@ Object.assign(FORMS,{
   return{title:'Paiement d’investissement',
   init:()=>{const id=pre.invId||(liste()[0]||{}).id||'',i=calcInvest(FAR).find(x=>x.id===id),p=i&&i.ech.find(l=>l.paye<l.montant);
    return{invId:id,date:pre.date||U.asOf,montant:pre.montant!=null?pre.montant:p?Math.min(p.montant-p.paye,i.reste):'',poche:pre.poche||'om',ref:pre.ref||''}},
-  body:v=>FLD.sel('invId','Investissement',liste().map(i=>[i.id,i.porteur+' — '+i.projet]),v.invId)+FLD.date('date','Date du paiement',v.date)+FLD.num('montant','Montant reçu (F)',v.montant)+FLD.sel('poche','Poche',optP(),v.poche)+FLD.txt('ref','Référence / preuve',v.ref),
+  body:v=>FLD.sel('invId','Investissement',liste().map(i=>[i.id,i.porteur+' — '+i.projet]),v.invId)+FLD.date('date','Date du paiement',v.date)+FLD.num('montant','Montant reçu (F)',v.montant)+FLD.sel('poche','Compte',optP(),v.poche)+FLD.txt('ref','Référence / preuve',v.ref),
   hint:v=>{const i=calcInvest(FAR).find(x=>x.id===v.invId);if(!i)return hb('Aucun investissement en cours.','wa');
    const a=ancien(i.id),capAvant=Math.max(0,i.capital+Math.min(a,i.capRecu)),m=+v.montant||0,cap=Math.min(m,capAvant);
    return hb('Reste à recevoir : <b>'+fmt(i.reste+a)+'</b>.<br>Ce paiement : capital <b>'+fmt(cap)+'</b>, bénéfice <b>'+fmt(m-cap)+'</b> (le capital d’abord).')},
@@ -1087,9 +1133,9 @@ Object.assign(FORMS,{
   const liste=()=>calcInvest(FAR).filter(i=>i.tranches&&(i.aVerser>0||i.id===pre.invId)),ancien=id=>SH&&SH.corr&&SH.corr.invId===id?SH.corr.montant:0;
   return{title:'Verser une tranche',
   init:()=>{const id=pre.invId||(liste()[0]||{}).id||'',i=calcInvest(FAR).find(x=>x.id===id),t=i&&i.prochaineTranche;return{invId:id,date:pre.date||U.asOf,montant:pre.montant!=null?pre.montant:t?t.montant-t.verse:'',poche:pre.poche||'courant',ref:pre.ref||''}},
-  body:v=>FLD.sel('invId','Investissement',liste().map(i=>[i.id,i.porteur+' — '+i.projet]),v.invId)+FLD.date('date','Date du versement',v.date)+FLD.num('montant','Montant versé (F)',v.montant)+FLD.sel('poche','Poche de décaissement',optP(),v.poche)+FLD.txt('ref','Référence / preuve',v.ref),
+  body:v=>FLD.sel('invId','Investissement',liste().map(i=>[i.id,i.porteur+' — '+i.projet]),v.invId)+FLD.date('date','Date du versement',v.date)+FLD.num('montant','Montant versé (F)',v.montant)+FLD.sel('poche','Compte de décaissement',optP(),v.poche)+FLD.txt('ref','Référence / preuve',v.ref),
   hint:v=>{const i=calcInvest(FAR).find(x=>x.id===v.invId);if(!i||!i.tranches)return hb('Aucune tranche à verser.','wa');const m=+v.montant||0;
-   return hb('Versé : '+fmt(i.verse-ancien(i.id))+' sur '+fmt(i.capital0)+' · reste à verser <b>'+fmt(i.aVerser+ancien(i.id))+'</b>.')+(v.date&&v.date<S.ouverture.date?hb('Date avant l’ouverture : aucun effet sur les poches.','wa'):m>0?hb('<b>'+fmt(m)+' sortiront</b> de la poche '+pNom(v.poche)+'.'):'')},
+   return hb('Versé : '+fmt(i.verse-ancien(i.id))+' sur '+fmt(i.capital0)+' · reste à verser <b>'+fmt(i.aVerser+ancien(i.id))+'</b>.')+(v.date&&v.date<S.ouverture.date?hb('Date avant l’ouverture : aucun effet sur les comptes.','wa'):m>0?hb('<b>'+fmt(m)+' sortiront</b> '+duCompte(v.poche)+'.'):'')},
   save:v=>{const i=calcInvest(FAR).find(x=>x.id===v.invId);if(!i||!i.tranches)return{err:'Choisissez un investissement en tranches.'};if(!v.date||!(v.montant>0))return{err:'Date et montant obligatoires.'};if(v.date<i.src.date)return{err:'Date antérieure au début du projet.'};
    const max=i.aVerser+ancien(i.id);if(v.montant>max)return{err:'Montant supérieur au reste à verser ('+fmt(max)+').'};
    return{ev:[{t:'invest_versement',invId:i.id,membre:i.membre,date:v.date,montant:+v.montant,poche:v.date>=S.ouverture.date?v.poche:'',ref:v.ref}]}}}},
@@ -1111,7 +1157,7 @@ Object.assign(FORMS,{
   init:()=>({projet:'',date:c&&!report?c.src.date:'',capital:c?c.capital0:'',benefice:'',taux:'',base:'benefice',nb:12,premiere:'',montantEch:'',lignes:'',lignesAuto:true,anciens:'',conditions:'',refAG:''}),
   body:v=>!c?hb('Crédit introuvable.','wa'):hb('<b>'+esc(memNom(c.membre))+'</b> : ce crédit sera remplacé par un investissement, sans aucun intérêt automatique. Les lignes remplacées restent visibles, barrées, dans le journal.')+FLD.txt('projet','Projet',v.projet)+
    (report?FLD.date('date','Remise des fonds (avant le '+fd(S.ouverture.date)+')',v.date):'<p>Fonds remis le <b>'+fd(c.src.date)+'</b>.</p>')+'<p>Capital investi : <b>'+fmt(c.capital0)+'</b></p>'+champTaux(v)+champsEch(v)+
-   (report?zone('anciens','Paiements reçus avant le '+fd(S.ouverture.date)+' (une ligne : date puis montant)',v.anciens,3,'Ils sont déjà dans le solde d’ouverture : aucun effet sur les poches.'):'')+(rem.length?hb('Déjà saisi dans l’app, repris automatiquement : '+rem.map(r=>fd(r.date)+' — '+fmt(repris(r))).join(' ; ')+'.'):'')+
+   (report?zone('anciens','Paiements reçus avant le '+fd(S.ouverture.date)+' (une ligne : date puis montant)',v.anciens,3,'Ils sont déjà dans le solde d’ouverture : aucun effet sur les comptes.'):'')+(rem.length?hb('Déjà saisi dans l’app, repris automatiquement : '+rem.map(r=>fd(r.date)+' — '+fmt(repris(r))).join(' ; ')+'.'):'')+
    zone('conditions','Conditions particulières (facultatif)',v.conditions,2)+FLD.txt('refAG','Décision — référence ou date (obligatoire)',v.refAG),
   hint:v=>{if(!c||v.benefice==='')return '';const a=lireLignes(v.anciens),recu=dejaSaisi+(a.lignes||[]).reduce((s,l)=>s+l.montant,0),total=c.capital0+(+v.benefice||0),cap=Math.max(0,c.capital0-recu),r=lireLignes(v.lignes);
    const m=r.lignes&&v.date?rendementMensuel(c.capital0,v.date,r.lignes):null;
@@ -1192,7 +1238,7 @@ Object.assign(FORMS,{
    return{ev:[{t:'reglage',cle,valeur,ancien,date:v.date,motif:(v.motif||'').trim(),refAG:v.refAG.trim()}]}}}},
  credit_special:pre=>({title:'Crédit spécial',lie:lierTermes,
   init:()=>({membre:S.membres[0].id,date:U.asOf,capital:'',poche:'courant',benefice:'',taux:'',base:'benefice',nb:12,premiere:addMonths(U.asOf,1),montantEch:'',lignes:'',lignesAuto:true,conditions:'',refAG:''}),
-  body:v=>FLD.sel('membre','Membre',optM(),v.membre,true)+FLD.date('date','Date d’octroi',v.date)+FLD.num('capital','Capital accordé (F)',v.capital,'Au-dessus du plafond de '+fmt(regl('plafond',v.date))+'.')+FLD.sel('poche','Poche de décaissement',optP(),v.poche)+champTaux(v,'Intérêts convenus (F)')+champsEch(v)+zone('conditions','Conditions particulières (facultatif)',v.conditions,2)+FLD.txt('refAG','Décision d’AG (deux tiers, fondateurs unanimes) — référence ou date (obligatoire)',v.refAG),
+  body:v=>FLD.sel('membre','Membre',optM(),v.membre,true)+FLD.date('date','Date d’octroi',v.date)+FLD.num('capital','Capital accordé (F)',v.capital,'Au-dessus du plafond de '+fmt(regl('plafond',v.date))+'.')+FLD.sel('poche','Compte de décaissement',optP(),v.poche)+champTaux(v,'Intérêts convenus (F)')+champsEch(v)+zone('conditions','Conditions particulières (facultatif)',v.conditions,2)+FLD.txt('refAG','Décision d’AG (deux tiers, fondateurs unanimes) — référence ou date (obligatoire)',v.refAG),
   dyn:v=>{const st=memStat(v.membre,v.date||U.asOf);let h='';
    if(calcCredits(FAR).some(c=>c.membre===v.membre&&c.ouvert)||ouvertSpecial(v.membre))h+=hb('⛔ '+esc(memNom(v.membre))+' a déjà un crédit en cours : il doit d’abord être soldé (pas de cumul).','wa');
    if(st.susp)h+=hb('⛔ '+esc(memNom(v.membre))+' est suspendu (cotisation échue impayée, art. 21).','wa');return h},
@@ -1260,16 +1306,16 @@ function descBien(e){const n=nomBien(e.bienId),d=x=>x?' · décision : '+x:'';sw
 Object.assign(FORMS,{
  bien:pre=>({title:'Nouveau bien',
   init:()=>({nom:'',nature:'Terrain',date:U.asOf,prix:'',montant:'',poche:'courant',refAG:''}),
-  body:v=>hb('Bien acheté <b>avant le '+fd(S.ouverture.date)+'</b> ? Utilisez « Bien déjà possédé » : la somme ne doit pas sortir une seconde fois des caisses.','wa')+FLD.txt('nom','Désignation (ex. terrain, lieu, superficie)',v.nom)+FLD.sel('nature','Nature',['Terrain','Bâtiment','Matériel','Autre'].map(x=>[x,x]),v.nature)+FLD.date('date','Date',v.date)+FLD.num('prix','Prix convenu (F, facultatif)',v.prix)+FLD.num('montant','Payé maintenant (F)',v.montant,'Les autres paiements se saisissent ensuite.')+FLD.sel('poche','Poche',optP(),v.poche)+FLD.txt('refAG','Décision — référence ou date (obligatoire)',v.refAG),
-  hint:v=>{if(!(v.montant>0))return '';if(v.date<S.ouverture.date)return hb('Paiement avant l’ouverture : déjà compris dans le solde initial, aucun effet sur les poches.','wa');
-   const E=etat(v.date||U.asOf),T=E.patrimoine,res=T?(E.net-v.montant-E.engTot)/T:0,min=regl('reserve',v.date||U.asOf);return hb('<b>'+fmt(v.montant)+' sortiront</b> de la poche '+pNom(v.poche)+'.')+(res<min?hb('⚠ Après ce paiement, la réserve de caisse serait de '+Math.round(res*100)+' % (minimum '+Math.round(min*100)+' %). Rien n’est bloqué.','wa'):'')},
+  body:v=>hb('Bien acheté <b>avant le '+fd(S.ouverture.date)+'</b> ? Utilisez « Bien déjà possédé » : la somme ne doit pas sortir une seconde fois des comptes.','wa')+FLD.txt('nom','Désignation (ex. terrain, lieu, superficie)',v.nom)+FLD.sel('nature','Nature',['Terrain','Bâtiment','Matériel','Autre'].map(x=>[x,x]),v.nature)+FLD.date('date','Date',v.date)+FLD.num('prix','Prix convenu (F, facultatif)',v.prix)+FLD.num('montant','Payé maintenant (F)',v.montant,'Les autres paiements se saisissent ensuite.')+FLD.sel('poche','Compte',optP(),v.poche)+FLD.txt('refAG','Décision — référence ou date (obligatoire)',v.refAG),
+  hint:v=>{if(!(v.montant>0))return '';if(v.date<S.ouverture.date)return hb('Paiement avant l’ouverture : déjà compris dans le solde initial, aucun effet sur les comptes.','wa');
+   const E=etat(v.date||U.asOf),T=E.patrimoine,res=T?(E.net-v.montant-E.engTot)/T:0,min=regl('reserve',v.date||U.asOf);return hb('<b>'+fmt(v.montant)+' sortiront</b> '+duCompte(v.poche)+'.')+(res<min?hb('⚠ Après ce paiement, la réserve de caisse serait de '+Math.round(res*100)+' % (minimum '+Math.round(min*100)+' %). Rien n’est bloqué.','wa'):'')},
   save:v=>{if(!v.nom.trim())return{err:'Désignez le bien.'};if(!v.date)return{err:'Indiquez la date.'};if(!v.refAG.trim())return{err:REF_OBLIG};
    const id='B'+Date.now().toString(36),ev=[{t:'bien',bienId:id,date:v.date,nom:v.nom.trim(),nature:v.nature,prix:+v.prix||0,refAG:v.refAG.trim()}];
    if(v.montant>0)ev.push({t:'bien_paiement',bienId:id,date:v.date,montant:+v.montant,poche:v.poche,ref:''});return{ev}}}),
  bien_paiement:pre=>({title:'Paiement d’un bien',
   init:()=>({bienId:pre.bienId||(optBiens(b=>b.base==='achat')[0]||[''])[0],date:pre.date||U.asOf,montant:pre.montant!=null?pre.montant:'',poche:pre.poche||'courant',ref:pre.ref||''}),
-  body:v=>FLD.sel('bienId','Bien',optBiens(b=>b.base==='achat'||b.base==='acquis'||b.id===pre.bienId),v.bienId)+FLD.date('date','Date',v.date)+FLD.num('montant','Montant payé (F)',v.montant)+FLD.sel('poche','Poche',optP(),v.poche)+FLD.txt('ref','Référence / preuve',v.ref),
-  hint:v=>{const b=leBien(v.bienId);return b?hb('Déjà payé : <b>'+fmt(b.paye)+'</b>'+(b.prix?' sur '+fmt(b.prix):'')+'.')+(v.date<S.ouverture.date?hb('Date avant l’ouverture : aucun effet sur les caisses.','wa'):v.montant>0?hb('<b>'+fmt(v.montant)+' sortiront</b> de la poche '+pNom(v.poche)+'.'):''):hb('Aucun achat en cours.','wa')},
+  body:v=>FLD.sel('bienId','Bien',optBiens(b=>b.base==='achat'||b.base==='acquis'||b.id===pre.bienId),v.bienId)+FLD.date('date','Date',v.date)+FLD.num('montant','Montant payé (F)',v.montant)+FLD.sel('poche','Compte',optP(),v.poche)+FLD.txt('ref','Référence / preuve',v.ref),
+  hint:v=>{const b=leBien(v.bienId);return b?hb('Déjà payé : <b>'+fmt(b.paye)+'</b>'+(b.prix?' sur '+fmt(b.prix):'')+'.')+(v.date<S.ouverture.date?hb('Date avant l’ouverture : aucun effet sur les comptes.','wa'):v.montant>0?hb('<b>'+fmt(v.montant)+' sortiront</b> '+duCompte(v.poche)+'.'):''):hb('Aucun achat en cours.','wa')},
   save:v=>{const b=leBien(v.bienId);if(!b)return{err:'Choisissez un bien.'};if(!v.date||!(v.montant>0))return{err:'Date et montant obligatoires.'};if(v.date<b.date)return{err:'Date antérieure à l’ouverture du dossier.'};
    return{ev:[{t:'bien_paiement',bienId:b.id,date:v.date,montant:+v.montant,poche:v.poche,ref:v.ref}]}}}),
  bien_attente:pre=>({title:'Mettre en attente',
@@ -1298,13 +1344,13 @@ Object.assign(FORMS,{
  bien_encaissement:pre=>{const ancien=id=>SH&&SH.corr&&SH.corr.bienId===id?SH.corr.montant:0,liste=()=>optBiens(b=>b.base==='revente'||b.id===pre.bienId);
   return{title:'Encaissement de revente',
   init:()=>{const id=pre.bienId||(liste()[0]||[''])[0],b=leBien(id);return{bienId:id,date:pre.date||U.asOf,montant:pre.montant!=null?pre.montant:b&&b.revente?b.revente.prix-b.enc:'',poche:pre.poche||'courant',ref:pre.ref||''}},
-  body:v=>FLD.sel('bienId','Bien vendu',liste(),v.bienId)+FLD.date('date','Date',v.date)+FLD.num('montant','Montant reçu (F)',v.montant)+FLD.sel('poche','Poche',optP(),v.poche)+FLD.txt('ref','Référence / preuve',v.ref),
+  body:v=>FLD.sel('bienId','Bien vendu',liste(),v.bienId)+FLD.date('date','Date',v.date)+FLD.num('montant','Montant reçu (F)',v.montant)+FLD.sel('poche','Compte',optP(),v.poche)+FLD.txt('ref','Référence / preuve',v.ref),
   hint:v=>{const b=leBien(v.bienId);return b&&b.revente?hb('Prix de vente '+fmt(b.revente.prix)+' · reste à encaisser <b>'+fmt(b.revente.prix-b.enc+ancien(b.id))+'</b>.'):hb('Aucune revente en cours.','wa')},
   save:v=>{const b=leBien(v.bienId);if(!b||!b.revente)return{err:'Choisissez un bien en cours de revente.'};if(!v.date||!(v.montant>0))return{err:'Date et montant obligatoires.'};if(v.date<b.revente.date)return{err:'Date antérieure à la vente.'};
    const max=b.revente.prix-b.enc+ancien(b.id);if(v.montant>max)return{err:'Montant supérieur au reste à encaisser ('+fmt(max)+').'};return{ev:[{t:'bien_encaissement',bienId:b.id,date:v.date,montant:+v.montant,poche:v.poche,ref:v.ref}]}}}},
  bien_abandon:pre=>({title:'Abandonner le bien',
   init:()=>({date:U.asOf,rembourse:0,poche:'courant',motif:'',refAG:''}),
-  body:v=>{const b=leBien(pre.bienId);return hb('<b>'+esc(nomBien(pre.bienId))+'</b> — déjà payé '+fmt(b?b.paye:0))+FLD.date('date','Date',v.date)+FLD.num('rembourse','Somme remboursée à l’association (F)',v.rembourse)+FLD.sel('poche','Poche qui la reçoit',optP(),v.poche)+FLD.txt('motif','Motif',v.motif)+FLD.txt('refAG','Décision — référence ou date (obligatoire)',v.refAG)},
+  body:v=>{const b=leBien(pre.bienId);return hb('<b>'+esc(nomBien(pre.bienId))+'</b> — déjà payé '+fmt(b?b.paye:0))+FLD.date('date','Date',v.date)+FLD.num('rembourse','Somme remboursée à l’association (F)',v.rembourse)+FLD.sel('poche','Compte qui la reçoit',optP(),v.poche)+FLD.txt('motif','Motif',v.motif)+FLD.txt('refAG','Décision — référence ou date (obligatoire)',v.refAG)},
   hint:v=>{const b=leBien(pre.bienId);return b?hb('Perte constatée : <b>'+fmt(Math.max(0,b.paye-(+v.rembourse||0)))+'</b>.','wa'):''},
   save:v=>{const b=leBien(pre.bienId);if(!b)return{err:'Bien introuvable.'};const r=+v.rembourse||0;if(r<0||r>b.paye)return{err:'Le remboursement va de 0 à '+fmt(b.paye)+'.'};if(!v.date||!v.motif.trim())return{err:'Date et motif obligatoires.'};if(!v.refAG.trim())return{err:REF_OBLIG};
    return{ev:[{t:'bien_abandon',bienId:b.id,date:v.date,rembourse:r,poche:v.poche,motif:v.motif.trim(),refAG:v.refAG.trim()}]}}})
@@ -1334,7 +1380,7 @@ function vBien(id){
 const veille=iso=>{const{y,m,d}=parse(iso),x=new Date(y,m-1,d-1);return mk(x.getFullYear(),x.getMonth()+1,x.getDate())};
 Object.assign(FORMS,{bien_ancien:pre=>({title:'Bien déjà possédé',
  init:()=>({nom:'',nature:'Terrain',valeur:'',date:'',situation:'acquis',preuve:'À compléter',numero:'',detenteur:'',photo:'',motif:'',refAG:''}),
- body:v=>hb('Pour un bien acheté <b>avant le '+fd(S.ouverture.date)+'</b> : <b>aucune somme ne sortira des caisses</b>.')+
+ body:v=>hb('Pour un bien acheté <b>avant le '+fd(S.ouverture.date)+'</b> : <b>aucune somme ne sortira des comptes</b>.')+
   FLD.txt('nom','Désignation (ex. terrain, lieu, superficie)',v.nom)+FLD.sel('nature','Nature',['Terrain','Bâtiment','Matériel','Autre'].map(x=>[x,x]),v.nature)+
   FLD.num('valeur','Valeur estimée actuelle (F)',v.valeur,'Facultative : vous pourrez la saisir plus tard.')+
   '<details class="plus-f"><summary>Détails facultatifs : date, situation, preuve</summary>'+FLD.date('date','Date d’achat (approximative ; vide si inconnue)',v.date)+FLD.sel('situation','Situation',[['acquis','Acquis'],['achat','Achat en cours'],['attente','En attente']],v.situation)+
@@ -1354,7 +1400,7 @@ Object.assign(FORMS,{bien_ancien:pre=>({title:'Bien déjà possédé',
 Object.assign(FORMS,{
  don_bien:pre=>({title:'Bien reçu en don',
   init:()=>({nom:'',nature:'Matériel',date:pre.date||U.asOf,valeur:'',donateur:'',preuve:'À compléter',numero:'',detenteur:'',photo:'',refAG:''}),
-  body:v=>hb('Un bien offert à l’association : <b>aucune somme n’entre dans les caisses</b>.')+FLD.txt('nom','Désignation (ex. terrain, moto, matériel)',v.nom)+FLD.sel('nature','Nature',['Terrain','Bâtiment','Matériel','Autre'].map(x=>[x,x]),v.nature)+FLD.date('date','Date de réception',v.date)+FLD.txt('donateur','Donné par',v.donateur)+FLD.num('valeur','Valeur estimée (F)',v.valeur,'Facultative : à compléter plus tard.')+FLD.txt('refAG','Décision d’acceptation — référence ou date (obligatoire)',v.refAG)+
+  body:v=>hb('Un bien offert à l’association : <b>aucune somme n’entre dans les comptes</b>.')+FLD.txt('nom','Désignation (ex. terrain, moto, matériel)',v.nom)+FLD.sel('nature','Nature',['Terrain','Bâtiment','Matériel','Autre'].map(x=>[x,x]),v.nature)+FLD.date('date','Date de réception',v.date)+FLD.txt('donateur','Donné par',v.donateur)+FLD.num('valeur','Valeur estimée (F)',v.valeur,'Facultative : à compléter plus tard.')+FLD.txt('refAG','Décision d’acceptation — référence ou date (obligatoire)',v.refAG)+
    '<details class="plus-f"><summary>Preuve (facultatif)</summary>'+FLD.sel('preuve','Preuve',['À compléter'].concat(PREUVES).map(x=>[x,x]),v.preuve)+FLD.txt('numero','Référence du document',v.numero)+FLD.txt('detenteur','Qui détient l’original',v.detenteur)+FLD.date('photo','Photo envoyée au groupe le',v.photo)+'</details>',
   hint:v=>v.valeur!==''?hb('Valeur comptée dans le patrimoine : <b>'+fmt(+v.valeur)+'</b>.'):hb('Sans valeur pour l’instant : le bien est inscrit et comptera quand vous l’aurez estimé.'),
   save:v=>{if(!v.nom.trim())return{err:'Désignez le bien.'};if(!v.date)return{err:'Indiquez la date de réception.'};if(!v.donateur.trim())return{err:'Indiquez qui offre ce bien.'};
@@ -1365,17 +1411,21 @@ Object.assign(FORMS,{
    return{ev}}}),
  don_invest:pre=>({title:'Investissement reçu en don',lie:lierTermes,
   init:()=>({donateur:'',projet:'',membre:S.membres[0].id,porteurNom:'',date:pre.date||U.asOf,capital:'',benefice:'',taux:'',base:'benefice',nb:1,premiere:addMonths(pre.date||U.asOf,6),montantEch:'',lignes:'',lignesAuto:true,conditions:'',refAG:''}),
-  body:v=>hb('Un investissement offert à l’association : <b>aucune somme ne sort des caisses</b>. Les retours attendus comptent dans le solde à terme.')+FLD.txt('donateur','Donné par',v.donateur)+FLD.txt('projet','Investissement (description)',v.projet)+FLD.sel('membre','Qui le suit et verse les retours',optM().concat([['','Autre personne']]),v.membre)+FLD.txt('porteurNom','Nom (seulement pour « Autre personne »)',v.porteurNom)+FLD.date('date','Date de réception',v.date)+FLD.num('capital','Valeur reçue (F)',v.capital)+champTaux(v,'Bénéfice attendu en plus (F, 0 si aucun)')+champsEch(v)+zone('conditions','Conditions particulières (facultatif)',v.conditions,2)+FLD.txt('refAG','Décision d’acceptation — référence ou date (obligatoire)',v.refAG),
-  hint:v=>{const c=+v.capital||0;return c?hb('Total attendu : <b>'+fmt(c+(+v.benefice||0))+'</b>. Aucune somme ne sort des caisses.'):''},
+  body:v=>hb('Un investissement offert à l’association : <b>aucune somme ne sort des comptes</b>. Les retours attendus comptent dans le solde à terme.')+FLD.txt('donateur','Donné par',v.donateur)+FLD.txt('projet','Investissement (description)',v.projet)+FLD.sel('membre','Qui le suit et verse les retours',optM().concat([['','Autre personne']]),v.membre)+FLD.txt('porteurNom','Nom (seulement pour « Autre personne »)',v.porteurNom)+FLD.date('date','Date de réception',v.date)+FLD.num('capital','Valeur reçue (F)',v.capital)+champTaux(v,'Bénéfice attendu en plus (F, 0 si aucun)')+champsEch(v)+zone('conditions','Conditions particulières (facultatif)',v.conditions,2)+FLD.txt('refAG','Décision d’acceptation — référence ou date (obligatoire)',v.refAG),
+  hint:v=>{const c=+v.capital||0;return c?hb('Total attendu : <b>'+fmt(c+(+v.benefice||0))+'</b>. Aucune somme ne sort des comptes.'):''},
   save:v=>{if(!v.donateur.trim())return{err:'Indiquez qui offre cet investissement.'};if(!v.projet.trim())return{err:'Décrivez l’investissement.'};if(!v.membre&&!v.porteurNom.trim())return{err:'Indiquez qui le suit.'};if(!v.date)return{err:'Indiquez la date de réception.'};if(!(v.capital>0))return{err:'Indiquez la valeur reçue.'};
    const b=v.benefice===''?0:+v.benefice;if(!(b>=0))return{err:'Le bénéfice ne peut pas être négatif.'};const r=validerEch(v.lignes,+v.capital+b);if(r.err)return r;if(r.lignes[0].date<=v.date)return{err:'La première échéance doit suivre la réception.'};if(!v.refAG.trim())return{err:REF_OBLIG};
    return{ev:[{t:'invest',invId:'I'+Date.now().toString(36),date:v.date,membre:v.membre,porteurNom:v.membre?'':v.porteurNom.trim(),projet:v.projet.trim(),capital:+v.capital,benefice:b,taux:b/v.capital,base:v.base,echeancier:r.lignes,conditions:v.conditions.trim(),refAG:v.refAG.trim(),poche:'',don:true,donateur:v.donateur.trim()}]}}})
 });
-const T2F={invest_versement:'invest_versement',bien_paiement:'bien_paiement',bien_encaissement:'bien_encaissement',invest_paiement:'invest_paiement',cotisation:'cotisation',remboursement:'remboursement',remboursement_report:'remboursement_report',credit_octroi:'credit',sanction:'sanction',sanction_reglement:'sanction_reglement',sanction_annulation:'sanction_annulation',depense:'depense',engagement:'engagement',recette:'recette',transfert:'transfert',collation_ag:'collation_ag',collation_payee:'collation_payee',releve:'releve'};
+const T2F={invest_versement:'invest_versement',bien_paiement:'bien_paiement',bien_encaissement:'bien_encaissement',invest_paiement:'invest_paiement',cotisation:'cotisation',remboursement:'remboursement',remboursement_report:'remboursement_report',credit_octroi:'credit',sanction:'sanction',sanction_reglement:'sanction_reglement',sanction_annulation:'sanction_annulation',depense:'depense',engagement:'engagement',recette:'recette',transfert:'transfert',collation_ag:'collation_ag',collation_payee:'collation_payee',releve:'releve',releve_explication:'releve_explication'};
 const MENU=[['Mouvements d’argent',[['entree','⬇️','Entrée / Cotisation'],['sortie','⬆️','Sortie / Crédit'],['transfert','🔄','Transfert entre comptes'],['releve','🏛️','Relevé de compte']]],
  ['Sans mouvement d’argent',[['engagement','🗓️','Dépense à prévoir'],['bien_ancien','🏡','Bien déjà possédé'],['sanction','⚖️','Sanction'],['sanction_annulation','🕊️','Annulation de sanction']]]];
 
 let SH=null;
+function confirmerRapport(){const n=ecartsOuverts(U.asOf).length;
+ $('#sheet').classList.remove('saisie');
+ $('#sheet').innerHTML='<div class="sheetbox annonce" role="alertdialog" aria-modal="true"><div class="sheethead"><h2>Avant de publier</h2></div><div class="sheetbody"><p class="phrase">Êtes-vous sûr de l’exactitude des données ?</p>'+(n?'<div class="hintbox wa">⚠ '+(n>1?n+' écarts de relevé non expliqués : ils figureront':'1 écart de relevé non expliqué : il figurera')+' dans le fichier.</div>':'')+'</div><div class="sheetfoot"><button class="btn" data-act="closeSheet">Non, je reprends</button><button class="btn pri" data-act="produire">Oui, j’ai vérifié</button></div></div>';
+ $('#sheet').classList.add('open');SH=null}
 function openMenu(){
  $('#sheet').classList.remove('saisie');
  $('#sheet').innerHTML='<div class="sheetbox" role="dialog" aria-modal="true"><div class="sheethead"><h2>Nouvelle saisie</h2><button class="btn" data-act="closeSheet">Fermer</button></div><div class="sheetbody">'+MENU.map((g,k)=>'<h3 style="margin-top:6px">'+g[0]+'</h3><div class="menu paire'+(k?'':' m4')+'">'+g[1].map(i=>'<button class="btn" data-act="form" data-type="'+i[0]+'">'+i[1]+' '+i[2]+'</button>').join('')+'</div>').join('')+'</div></div>';
@@ -1422,9 +1472,9 @@ function toast(m,act){const t=$('#toast');t.innerHTML='<span>'+esc(m)+'</span>'+
 function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
 function situationHTML(asOf){
  const E=etat(asOf),css=$('style').textContent,donnees=donneesFichier(asOf),code=codeDe(asOf,donnees),bloc=JSON.stringify({format:1,app:VERSION,au:asOf,code,donnees}).replace(/</g,'\\u003c');
- return '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Situation AJLEC au '+fd(asOf)+'</title><style>'+css+'#app{padding:12px 16px 40px;max-width:900px;margin:0 auto}nav,.fab{display:none}</style></head><body><main id="app"><h1>AJLEC — Situation au '+fd(asOf)+'</h1><p class="mu">Document en lecture seule généré par le trésorier.</p>'+
+ return '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Situation AJLEC au '+fd(asOf)+'</title><style>'+css+'#app{padding:12px 16px 40px;max-width:900px;margin:0 auto}nav,.fab{display:none}</style></head><body><main id="app"><h1>AJLEC — Situation au '+fd(asOf)+'</h1><p class="mu">Document en lecture seule généré par le trésorier.</p>'+blocEcarts(asOf)+
  '<div class="hero"><small>Solde net en caisse</small><div class="num big">'+fmt(E.net)+'</div><small>Taux de liquidité'+(E.biens.length?' (sur le patrimoine total)':'')+' : '+Math.round(E.liq*100)+' %</small></div><div class="grid3">'+POCHES.map(p=>'<div class="card pc '+p.id+'"><span>'+p.nom+'</span><span class="num">'+fmt(E.sd[p.id])+'</span></div>').join('')+'</div>'+
- '<div class="card"><div class="rw"><span>Crédits en cours</span><span class="num">'+fmt(E.creances)+'</span></div>'+(E.inv.length?'<div class="rw"><span>Investissements (reste à recevoir)<br><small>dont bénéfice pas encore encaissé : '+fmt(E.invBen)+'</small></span><span class="num">'+fmt(E.invest)+'</span></div>':'')+'<div class="rw"><b>Solde à terme</b><span class="num">'+fmt(E.aTerme)+'</span></div>'+(E.biens.length?'<div class="rw"><span>Biens (valeur retenue)</span><span class="num">'+fmt(E.valBiens)+'</span></div><div class="rw"><b>Patrimoine total</b><span class="num">'+fmt(E.patrimoine)+'</span></div>':'')+'<div class="rw"><span>Dépenses à prévoir</span><span class="num">'+fmt(E.engTot)+'</span></div></div><h2 style="margin-top:16px">Fiches des membres</h2><div class="grid">'+S.membres.map(b=>memCard(b,asOf,false)).join('')+'</div>'+blocsSuivi(asOf)+listeEcritures()+'<footer class="pied">AJLEC · '+fd(asOf)+' · '+code+'</footer></main><script type="application/json" id="ajlec-donnees">'+bloc+'<\/script></body></html>'}
+ '<div class="card"><div class="rw"><span>Crédits en cours</span><span class="num">'+fmt(E.creances)+'</span></div>'+(E.inv.length?'<div class="rw"><span>Investissements (reste à recevoir)<br><small>dont bénéfice pas encore encaissé : '+fmt(E.invBen)+'</small></span><span class="num">'+fmt(E.invest)+'</span></div>':'')+'<div class="rw"><b>Solde à terme</b><span class="num">'+fmt(E.aTerme)+'</span></div>'+lignesPatrimoine(E,true)+'<div class="rw"><span>Dépenses à prévoir</span><span class="num">'+fmt(E.engTot)+'</span></div></div><h2 style="margin-top:16px">Fiches des membres</h2>'+legendeEcheances(asOf)+'<div class="grid">'+S.membres.map(b=>memCard(b,asOf,false)).join('')+'</div>'+blocsSuivi(asOf)+listeEcritures()+'<p class="rappel">À chaque rapport communiqué, le commissaire aux comptes doit en vérifier les données.</p><footer class="pied">AJLEC · '+fd(asOf)+' · '+code+'</footer></main><script type="application/json" id="ajlec-donnees">'+bloc+'<\/script></body></html>'}
 /* ======================= Signature et vérification des fichiers ======================= */
 /* SHA-256 synchrone : le partage sur iPhone doit rester dans le geste de l'utilisateur. */
 function sha256(s){
@@ -1442,7 +1492,7 @@ function sha256(s){
  return H.map(v=>(v>>>0).toString(16).padStart(8,'0')).join('')}
 function codeDe(au,d){const p=Object.assign({},d.params);delete p.dateEtat;
  const h=sha256(JSON.stringify([au,d.ouverture,p,d.bareme,d.membres,d.journal]));return (h.slice(0,4)+'-'+h.slice(4,8)).toUpperCase()}
-function donneesFichier(asOf){const s=JSON.parse(JSON.stringify(S));delete s.test;s.todo=[];s.lastBackup=null;s.lecture=true;s.lectureAu=asOf;s.lectureLe=new Date().toISOString();return s}
+function donneesFichier(asOf){const s=JSON.parse(JSON.stringify(S));delete s.test;delete s.rappels;s.todo=[];s.lastBackup=null;s.lecture=true;s.lectureAu=asOf;s.lectureLe=new Date().toISOString();return s}
 function ligneEcriture(e,i,barre,extra){
  const d=desc(e),p=d.p?pNom(d.p):'',de=e.t==='transfert'?fmt(e.montant):d.de;
  return '<div class="ecr'+(barre?' barre':'')+'"><div><div class="mu">n° '+(i+1)+' · '+esc(fd(e.date))+(p?' · '+esc(p):'')+'</div><div class="l">'+esc(d.ti)+'</div>'+(de?'<div class="mu">'+esc(de)+'</div>':'')+'</div><div class="num '+(d.mt<0?'neg':d.mt>0?'pos':'')+'">'+(d.mt?(d.mt>0?'+':'')+fmt(d.mt):'')+'</div>'+(extra||'')+'</div>'}
@@ -1586,26 +1636,30 @@ const ACT={
  menu:()=>openMenu(),
  form:d=>{openForm(d.type,d.credit?{creditId:d.credit}:d.inv?{invId:d.inv}:d.bien?{bienId:d.bien}:d.cle?{cle:d.cle}:d.cat?{cat:d.cat}:d.date?{date:d.date,poche:d.poche}:{})},
  onglet:d=>saisie(d.sens,d.cat,undefined,{date:dateSaisie()}),
+ expliquer:d=>openForm('releve_explication',{cible:d.id}),
+ ecartRevoir:()=>{fermerDemande();const e=$('#soldeReel');e.focus();e.scrollIntoView({block:'center'})},
+ ecartExpliquer:()=>{fermerDemande();const e=$('#explication');e.focus();e.scrollIntoView({block:'center'})},
+ ecartPlusTard:()=>{fermerDemande();SH.plusTard=true;ACT.saveSheet()},
  memo:()=>openMemo(),
  motifAjouter:d=>ajouterMotif(d.sens),
  motifRetirer:d=>retirerMotif(d.sens,+d.i),
  closeSheet:()=>closeSheet(),
  saveSheet:()=>{if(!SH)return;const v=readVals();Object.keys(SH.vals).forEach(k=>{if(!(k in v))v[k]=SH.vals[k]});
   if(SH.def.dyn&&SH.vals.collationIds&&!('collationIds' in v))v.collationIds=SH.vals.collationIds;
-  const r=SH.def.save(v);if(r.err){$('#err').textContent=r.err;return}
+  const r=SH.def.save(v);if(r.attente)return;if(r.err){$('#err').textContent=r.err;return}
    if(PRECISION.includes(SH.type)){const p=(v.precision||'').trim();if(p)r.ev.forEach(x=>x.precision=p)}
    if(SH.corr&&SH.corr.note&&r.ev.length===1)r.ev[0].note=SH.corr.note;commit(r.ev,SH.corr)},
  corriger:d=>{$('#toast').style.display='none';const e=S.journal.find(x=>x.id===d.id),m=blocage(e,'corriger');if(m)return refus('Correction impossible',m);openForm(T2F[e.t],Object.assign({},e,{motifId:e.source==='barème'?(S.bareme.find(b=>b.motif===e.motif)||{}).id:''}),e)},
  annuler:d=>{const m=blocage(S.journal.find(x=>x.id===d.id),'annuler');if(m)return refus('Annulation impossible',m);openForm('annuler',{id:d.id})},
  payeng:d=>{const e=S.journal.find(x=>x.id===d.id);openForm('depense',{libelle:e.libelle,montant:e.montant,engId:e.id,motif:e.motif,precision:e.precision,hote:e.hote})},
- ecart:d=>{const e=S.journal.find(x=>x.id===d.id),ec=e.soldeReel-soldes(e.date)[e.poche],p='écart du relevé du '+fd(e.date)+(e.explication?' : '+e.explication:'');
+ ecart:d=>{const e=S.journal.find(x=>x.id===d.id),ec=e.soldeReel-soldes(e.date)[e.poche],x=explicationDe(e),p='écart du relevé du '+fd(e.date)+' : '+x;
+  if(!x)return openForm('releve_explication',{cible:e.id});
   if(ec<0)openForm('depense',{date:e.date,poche:e.poche,motif:e.poche==='om'?'Frais Orange Money':'Frais bancaires',precision:p,montant:-ec});
   else openForm('recette',{date:e.date,poche:e.poche,motif:'Intérêts bancaires',precision:p,montant:ec})},
- wa:()=>{const t=waText(U.asOf);$('#wabox').innerHTML='<div class="card"><h2>Message WhatsApp</h2><pre class="wa" id="watext">'+esc(t)+'</pre><div class="btns"><button class="btn pri" data-act="copywa">Copier le message</button></div></div>';$('#wabox').scrollIntoView({behavior:'smooth'})},
- copywa:()=>{const t=waText(U.asOf);const ok=()=>toast('Message copié');
-  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,()=>toast('Copie impossible : sélectionnez le texte'));
-  else{const r=document.createRange();r.selectNodeContents($('#watext'));const s=getSelection();s.removeAllRanges();s.addRange(r);try{document.execCommand('copy');ok()}catch(e){toast('Sélectionnez le texte puis copiez')}}},
- situation:async()=>{const r=await deliver('Situation-AJLEC-'+U.asOf+'.html',situationHTML(U.asOf),'text/html');if(r!=='abort')toast('Fichier de situation prêt')},
+ situation:()=>confirmerRapport(),
+ rappelcot:async()=>{const e=echeanceProche(U.asOf);if(!e)return;const r=await deliver('Rappel-cotisation-AJLEC-'+U.asOf+'.png',octetsDe(rappelImage(U.asOf)),'image/png');
+  if(r!=='abort'){S.rappels=Object.assign({},S.rappels,{[e.deadline]:U.asOf});save();render();toast(r==='download'?'Photo du rappel enregistrée : joignez-la au groupe':'Rappel prêt')}},
+ produire:async()=>{closeSheet();const r=await deliver('Situation-AJLEC-'+U.asOf+'.html',situationHTML(U.asOf),'text/html');if(r!=='abort')toast('Fichier de situation prêt')},
  exportJSON:async()=>{const r=await deliver('Tresorerie-AJLEC-sauvegarde-'+todayISO()+'.json',JSON.stringify(S,null,1),'application/json');if(r!=='abort'){S.lastBackup=Date.now();save();render();toast('Sauvegarde prête')}},
  importJSON:()=>$('#imp').click(),
  wipe:()=>{if(confirm('Effacer TOUTES les données de cet appareil ? Faites d’abord une sauvegarde.')&&confirm('Dernière confirmation : cette action est définitive.')){S=null;try{localStorage.removeItem(KEY);localStorage.removeItem(STASH);localStorage.removeItem(VFKEY)}catch(e){}render()}},
